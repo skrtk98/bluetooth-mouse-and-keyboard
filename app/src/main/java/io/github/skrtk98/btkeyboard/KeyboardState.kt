@@ -1,0 +1,99 @@
+package io.github.skrtk98.btkeyboard
+
+/**
+ * 押下状態を保持し、変化のたびに HID レポートを [onReport] へ渡す。
+ *
+ * Shift / Ctrl / Alt は、押している間だけ有効になるほか、単独でタップすると
+ * 次の1キーに効き(LATCHED)、続けてもう一度タップすると固定される(LOCKED)。
+ */
+class KeyboardState(private val onReport: (ByteArray) -> Unit) {
+    enum class Sticky { OFF, LATCHED, LOCKED }
+
+    private val keys = LinkedHashSet<Int>()
+    private var held = 0
+    private var latched = 0
+    private var locked = 0
+
+    /** 押している間に通常キーと組み合わせて使われた修飾キー。離してもラッチしない。 */
+    private var usedInChord = 0
+
+    fun isPressed(usage: Int): Boolean =
+        if (isModifier(usage)) held and bit(usage) != 0 else usage in keys
+
+    fun sticky(usage: Int): Sticky = when {
+        !isModifier(usage) -> Sticky.OFF
+        locked and bit(usage) != 0 -> Sticky.LOCKED
+        latched and bit(usage) != 0 -> Sticky.LATCHED
+        else -> Sticky.OFF
+    }
+
+    fun down(usage: Int) {
+        if (isPressed(usage)) return
+        if (isModifier(usage)) {
+            held = held or bit(usage)
+            usedInChord = usedInChord and bit(usage).inv()
+            emit()
+        } else {
+            keys += usage
+            usedInChord = usedInChord or held
+            emit()
+            // ラッチはこのキーで使い切る。次のレポートから外れる。
+            latched = 0
+        }
+    }
+
+    fun up(usage: Int) {
+        if (!isPressed(usage)) return
+        if (isModifier(usage)) {
+            val bit = bit(usage)
+            held = held and bit.inv()
+            if (usage in STICKY && usedInChord and bit == 0) advanceSticky(bit)
+        } else {
+            keys -= usage
+        }
+        emit()
+    }
+
+    /** すべてのキーを離し、ラッチと固定も解除する。 */
+    fun releaseAll() {
+        keys.clear()
+        held = 0
+        latched = 0
+        locked = 0
+        usedInChord = 0
+        emit()
+    }
+
+    private fun advanceSticky(bit: Int) {
+        when {
+            locked and bit != 0 -> locked = locked and bit.inv()
+            latched and bit != 0 -> {
+                latched = latched and bit.inv()
+                locked = locked or bit
+            }
+            else -> latched = latched or bit
+        }
+    }
+
+    private fun emit() {
+        val report = ByteArray(KeyboardReport.SIZE)
+        report[0] = (held or latched or locked).toByte()
+        if (keys.size > KeyboardReport.MAX_KEYS) {
+            report.fill(KeyboardReport.ERROR_ROLL_OVER.toByte(), fromIndex = 2)
+        } else {
+            keys.forEachIndexed { i, usage -> report[2 + i] = usage.toByte() }
+        }
+        onReport(report)
+    }
+
+    companion object {
+        /** GUI(Windows)キーは単独タップでメニューを開くため、固定の対象にしない。 */
+        private val STICKY = setOf(
+            Usage.LEFT_CTRL, Usage.LEFT_SHIFT, Usage.LEFT_ALT,
+            Usage.RIGHT_CTRL, Usage.RIGHT_SHIFT, Usage.RIGHT_ALT,
+        )
+
+        fun isModifier(usage: Int) = usage in Usage.LEFT_CTRL..Usage.RIGHT_GUI
+        private fun bit(usage: Int) = 1 shl (usage - Usage.LEFT_CTRL)
+    }
+}

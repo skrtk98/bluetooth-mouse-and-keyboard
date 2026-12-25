@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BTキーボード＆マウス</string>
+    <string name="connect">接続</string>
+    <string name="disconnect">切断</string>
+    <string name="pair">ペアリング</string>
+    <string name="show_trackpad">マウス</string>
+    <string name="show_keyboard">キーボード</string>
+    <string name="left_button">左クリック</string>
+    <string name="middle_button">中クリック</string>
+    <string name="right_button">右クリック</string>
+    <string name="trackpad_description">PC用トラックパッド</string>
+    <string-array name="trackpad_hints">
+        <item>1本指: 移動 / 2本指: スクロール</item>
+        <item>タップ: 左クリック / 2本指タップ: 右クリック</item>
+        <item>タップ直後にもう一度触れて動かす: ドラッグ</item>
+    </string-array>
+    <string name="keyboard_description">PC用キーボード</string>
+
+    <string name="status_no_permission">Bluetoothの権限がありません</string>
+    <string name="status_bluetooth_off">Bluetoothがオフです</string>
+    <string name="status_unsupported">この端末はHIDデバイス機能に対応していません</string>
+    <string name="status_registering">準備中…</string>
+    <string name="status_register_failed">キーボード・マウスとして登録できません（他のHIDアプリを終了してください）</string>
+    <string name="status_ready">未接続</string>
+    <string name="status_connecting">%1$s に接続中…</string>
+    <string name="status_connected">%1$s に接続済み</string>
+
+    <string name="status_stopped">停止中</string>
+    <string name="start">開始</string>
+    <string name="quit">終了</string>
+    <string name="channel_name">接続の維持</string>
+    <string name="notification_title">PC用キーボード・マウスとして動作中</string>
+    <string name="open_settings">設定を開く</string>
+    <string name="cancel">キャンセル</string>
+    <string name="pairing_via_settings">この機種ではアプリからスマホを検出可能にできませんでした。Bluetooth設定の画面を開いたまま、PC側のBluetooth設定で「%1$s」を追加してください。</string>
+
+    <string name="allow">許可</string>
+    <string name="turn_on">オンにする</string>
+    <string name="retry">再試行</string>
+    <string name="choose_device">接続するPCを選択</string>
+    <string name="no_paired_devices">ペアリング済みの機器がありません。「ペアリング」を押し、PC側のBluetooth設定からこのスマホを追加してください。</string>
+    <string name="pairing_hint">PC側のBluetooth設定で「%1$s」を追加してください</string>
+    <string name="connect_failed">接続できませんでした。PC側の登録を削除し、ペアリングし直してください。</string>
+</resources>

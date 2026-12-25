@@ -1,0 +1,172 @@
+package io.github.skrtk98.btkeyboard
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.util.SparseIntArray
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+
+/** トラックパッドと、押し続けられる左・中・右のボタン。 */
+class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+    var onReport: (MouseReport) -> Unit = {}
+
+    private val density = resources.displayMetrics.density
+    private val gap = 2 * density
+    private val radius = 6 * density
+
+    private val pad = RectF()
+    private val left = RectF()
+    private val middle = RectF()
+    private val right = RectF()
+
+    /** 画面のボタンを押している指。値はボタン。 */
+    private val buttonPointers = SparseIntArray()
+
+    /** ジェスチャーによって押しているボタン。 */
+    private var gestureButtons = 0
+    private var sentButtons = 0
+
+    private val gestures = TrackpadGestures(
+        object : TrackpadGestures.Output {
+            override fun move(dx: Int, dy: Int) = onReport(MouseReport(sentButtons, dx = dx, dy = dy))
+
+            override fun scroll(wheel: Int, pan: Int) =
+                onReport(MouseReport(sentButtons, wheel = wheel, pan = pan))
+
+            override fun button(button: Int, pressed: Boolean) {
+                if (pressed) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                gestureButtons = if (pressed) gestureButtons or button else gestureButtons and button.inv()
+                sendButtons()
+            }
+        },
+        object : TrackpadGestures.Timer {
+            private var pending: Runnable? = null
+
+            override fun schedule(delayMs: Long, action: () -> Unit) {
+                cancel()
+                pending = Runnable(action).also { postDelayed(it, delayMs) }
+            }
+
+            override fun cancel() {
+                pending?.let(::removeCallbacks)
+                pending = null
+            }
+        },
+    )
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        color = context.getColor(R.color.text)
+    }
+    private val hints = resources.getStringArray(R.array.trackpad_hints)
+    private val leftLabel = context.getString(R.string.left_button)
+    private val middleLabel = context.getString(R.string.middle_button)
+    private val rightLabel = context.getString(R.string.right_button)
+
+    fun releaseAll() {
+        gestures.cancel()
+        buttonPointers.clear()
+        gestureButtons = 0
+        sendButtons()
+        invalidate()
+    }
+
+    private fun sendButtons() {
+        var buttons = gestureButtons
+        for (i in 0 until buttonPointers.size()) buttons = buttons or buttonPointers.valueAt(i)
+        if (buttons == sentButtons) return
+        sentButtons = buttons
+        onReport(MouseReport(buttons))
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        val top = h - BUTTON_HEIGHT_DP * density
+        pad.set(0f, 0f, w.toFloat(), top)
+        left.set(0f, top, w * 0.4f, h.toFloat())
+        middle.set(left.right, top, w * 0.6f, h.toFloat())
+        right.set(middle.right, top, w.toFloat(), h.toFloat())
+        excludeSystemGestures()
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // マウス操作に変換するため、クリックとしては扱わない
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val index = event.actionIndex
+        val id = event.getPointerId(index)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val button = buttonAt(event.getX(index), event.getY(index))
+                if (button == 0) {
+                    gestures.down(event.point(index), event.eventTime)
+                } else {
+                    buttonPointers.put(id, button)
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    sendButtons()
+                    invalidate()
+                }
+            }
+            MotionEvent.ACTION_MOVE ->
+                gestures.move((0 until event.pointerCount).map { event.point(it) }, event.eventTime)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (buttonPointers.indexOfKey(id) >= 0) {
+                    buttonPointers.delete(id)
+                    sendButtons()
+                    invalidate()
+                } else {
+                    gestures.up(id, event.eventTime)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> releaseAll()
+        }
+        return true
+    }
+
+    private fun buttonAt(x: Float, y: Float) = when {
+        y < pad.bottom -> 0
+        x < left.right -> MouseReport.LEFT
+        x < middle.right -> MouseReport.MIDDLE
+        else -> MouseReport.RIGHT
+    }
+
+    private fun MotionEvent.point(index: Int) =
+        TrackpadGestures.Point(getPointerId(index), getX(index) / density, getY(index) / density)
+
+    override fun onDraw(canvas: Canvas) {
+        drawArea(canvas, pad, KeyColors.SPECIAL)
+        drawArea(canvas, left, buttonColor(MouseReport.LEFT))
+        drawArea(canvas, middle, buttonColor(MouseReport.MIDDLE))
+        drawArea(canvas, right, buttonColor(MouseReport.RIGHT))
+
+        text.textSize = 14 * density
+        text.alpha = 0xFF
+        canvas.drawText(leftLabel, left.centerX(), left.textBaseline(), text)
+        canvas.drawText(middleLabel, middle.centerX(), middle.textBaseline(), text)
+        canvas.drawText(rightLabel, right.centerX(), right.textBaseline(), text)
+
+        text.alpha = 0x70
+        val lineHeight = 22 * density
+        val first = pad.textBaseline() - (hints.size - 1) * lineHeight / 2
+        hints.forEachIndexed { i, hint -> canvas.drawText(hint, pad.centerX(), first + i * lineHeight, text) }
+    }
+
+    private fun drawArea(canvas: Canvas, area: RectF, color: Int) {
+        fill.color = color
+        canvas.drawRoundRect(
+            area.left + gap, area.top + gap, area.right - gap, area.bottom - gap, radius, radius, fill,
+        )
+    }
+
+    private fun buttonColor(button: Int) =
+        if (buttonPointers.indexOfValue(button) >= 0) KeyColors.PRESSED else KeyColors.NORMAL
+
+    private fun RectF.textBaseline() = centerY() - (text.ascent() + text.descent()) / 2
+
+    private companion object {
+        const val BUTTON_HEIGHT_DP = 64
+    }
+}
