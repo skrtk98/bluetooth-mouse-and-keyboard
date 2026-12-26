@@ -24,10 +24,24 @@
             android:textSize="14sp" />
 
         <Button
-            android:id="@+id/mode_toggle"
-            style="@android:style/Widget.Material.Button.Borderless.Colored"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent" />
+            android:id="@+id/mode_keyboard"
+            style="@style/ModeButton"
+            android:text="@string/mode_keyboard" />
+
+        <Button
+            android:id="@+id/mode_mouse"
+            style="@style/ModeButton"
+            android:text="@string/mode_mouse" />
+
+        <Button
+            android:id="@+id/mode_gamepad"
+            style="@style/ModeButton"
+            android:text="@string/mode_gamepad" />
+
+        <Button
+            android:id="@+id/mode_joystick"
+            style="@style/ModeButton"
+            android:text="@string/mode_joystick" />
 
         <Button
             android:id="@+id/layout_toggle"
@@ -64,5 +78,12 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:contentDescription="@string/trackpad_description"
+        android:visibility="gone" />
+
+    <io.github.skrtk98.btkeyboard.ControllerView
+        android:id="@+id/controller"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:visibility="gone" />
 </LinearLayout>

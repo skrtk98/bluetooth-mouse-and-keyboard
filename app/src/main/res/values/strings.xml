@@ -4,8 +4,14 @@
     <string name="connect">接続</string>
     <string name="disconnect">切断</string>
     <string name="pair">ペアリング</string>
-    <string name="show_trackpad">マウス</string>
-    <string name="show_keyboard">キーボード</string>
+    <string name="mode_keyboard">キーボード</string>
+    <string name="mode_mouse">マウス</string>
+    <string name="mode_gamepad">ゲームパッド</string>
+    <string name="mode_joystick">スティック</string>
+    <string name="throttle">スロットル</string>
+    <string name="twist">ひねり</string>
+    <string name="gamepad_description">PC用ゲームパッド</string>
+    <string name="joystick_description">PC用ジョイスティック</string>
     <string name="left_button">左クリック</string>
     <string name="middle_button">中クリック</string>
     <string name="right_button">右クリック</string>
@@ -21,7 +27,7 @@
     <string name="status_bluetooth_off">Bluetoothがオフです</string>
     <string name="status_unsupported">この端末はHIDデバイス機能に対応していません</string>
     <string name="status_registering">準備中…</string>
-    <string name="status_register_failed">キーボード・マウスとして登録できません（他のHIDアプリを終了してください）</string>
+    <string name="status_register_failed">入力機器として登録できません（他のHIDアプリを終了してください）</string>
     <string name="status_ready">未接続</string>
     <string name="status_connecting">%1$s に接続中…</string>
     <string name="status_connected">%1$s に接続済み</string>
@@ -30,7 +36,7 @@
     <string name="start">開始</string>
     <string name="quit">終了</string>
     <string name="channel_name">接続の維持</string>
-    <string name="notification_title">PC用キーボード・マウスとして動作中</string>
+    <string name="notification_title">PC用の入力機器として動作中</string>
     <string name="open_settings">設定を開く</string>
     <string name="cancel">キャンセル</string>
     <string name="pairing_via_settings">この機種ではアプリからスマホを検出可能にできませんでした。Bluetooth設定の画面を開いたまま、PC側のBluetooth設定で「%1$s」を追加してください。</string>

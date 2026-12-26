@@ -41,7 +41,6 @@ object KeyboardReport {
         0x05, 0x07, //   Usage Page (Keyboard/Keypad)
         0x19, 0x00, //   Usage Minimum (0)
         0x29, 0xDD, //   Usage Maximum (0xDD)
-        0x15, 0x00, //   Logical Minimum (0)
         0x26, 0xDD, 0x00, // Logical Maximum (0xDD)
         0x75, 0x08, //   Report Size (8)
         0x95, MAX_KEYS, // Report Count (6)

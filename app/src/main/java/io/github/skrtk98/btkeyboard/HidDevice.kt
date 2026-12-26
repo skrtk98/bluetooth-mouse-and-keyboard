@@ -12,7 +12,7 @@ import android.os.Looper
 import android.util.Log
 
 /**
- * スマホを Bluetooth HID のキーボード兼マウスとして登録し、PCとの接続とレポート送信を受け持つ。
+ * スマホを Bluetooth HID のキーボード・マウス・ゲームコントローラーとして登録し、PCとの接続とレポート送信を受け持つ。
  * すべてメインスレッドで動く。呼び出し側が BLUETOOTH_CONNECT 権限を確認してから [start] すること。
  */
 @SuppressLint("MissingPermission")
@@ -64,10 +64,12 @@ class HidDevice(
     /** 直近の状態。ホストからの GET_REPORT に応答するために保持する。 */
     private var lastKeyboard = ByteArray(KeyboardReport.SIZE)
     private var lastButtons = 0
+    private val lastController = Controller.entries.associateWith { ControllerReport(it) }.toMutableMap()
 
     private sealed interface Pending
     private class KeyboardPending(val report: ByteArray) : Pending
     private class MousePending(val report: MouseReport) : Pending
+    private class ControllerPending(val report: ControllerReport) : Pending
 
     private val queue = ArrayDeque<Pending>()
     private var retries = 0
@@ -136,7 +138,7 @@ class HidDevice(
                 type != BluetoothHidDevice.REPORT_TYPE_INPUT -> null
                 id.toInt() == KeyboardReport.ID -> lastKeyboard
                 id.toInt() == MouseReport.ID -> MouseReport(lastButtons).toBytes()
-                else -> null
+                else -> lastController.values.find { it.controller.id == id.toInt() }?.toBytes()
             }
             if (report != null) {
                 hid?.replyReport(device, type, id, report)
@@ -187,10 +189,10 @@ class HidDevice(
         state = State.Registering
         val sdp = BluetoothHidDeviceAppSdpSettings(
             "BT Keyboard & Mouse",
-            "Bluetooth keyboard and mouse",
+            "Bluetooth keyboard, mouse and game controllers",
             "BT Keyboard & Mouse",
             BluetoothHidDevice.SUBCLASS1_COMBO,
-            KeyboardReport.DESCRIPTOR + MouseReport.DESCRIPTOR,
+            HidDescriptor.BYTES,
         )
         val session = Session().also { session = it }
         if (!hid.registerApp(sdp, null, null, context.mainExecutor, session)) {
@@ -237,6 +239,13 @@ class HidDevice(
         if (merged != null) queue[queue.lastIndex] = MousePending(merged) else enqueue(MousePending(report))
     }
 
+    fun sendController(report: ControllerReport) {
+        lastController[report.controller] = report
+        // 絶対値なので、送信が詰まっている間は最新の軸の値だけを送ればよい。
+        val replaces = (queue.lastOrNull() as? ControllerPending)?.report?.let(report::canReplace) == true
+        if (replaces) queue[queue.lastIndex] = ControllerPending(report) else enqueue(ControllerPending(report))
+    }
+
     private fun enqueue(pending: Pending) {
         if (state !is State.Connected) return
         queue.addLast(pending)
@@ -246,6 +255,7 @@ class HidDevice(
     private fun BluetoothHidDevice.send(device: BluetoothDevice, pending: Pending) = when (pending) {
         is KeyboardPending -> sendReport(device, KeyboardReport.ID, pending.report)
         is MousePending -> sendReport(device, MouseReport.ID, pending.report.toBytes())
+        is ControllerPending -> sendReport(device, pending.report.controller.id, pending.report.toBytes())
     }
 
     /**

@@ -25,6 +25,13 @@ import io.github.skrtk98.btkeyboard.HidDevice.State
 
 @SuppressLint("MissingPermission") // Bluetooth の API は hasPermission() の確認後にだけ呼ぶ
 class MainActivity : Activity(), HidDevice.Listener {
+    private enum class Mode(val button: Int) {
+        KEYBOARD(R.id.mode_keyboard),
+        MOUSE(R.id.mode_mouse),
+        GAMEPAD(R.id.mode_gamepad),
+        JOYSTICK(R.id.mode_joystick),
+    }
+
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
     private lateinit var adapter: BluetoothAdapter
     private lateinit var hid: HidDevice
@@ -33,9 +40,9 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var action: Button
     private lateinit var pair: Button
     private lateinit var layoutToggle: Button
-    private lateinit var modeToggle: Button
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
+    private lateinit var controller: ControllerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,21 +53,22 @@ class MainActivity : Activity(), HidDevice.Listener {
         action = findViewById(R.id.action)
         pair = findViewById(R.id.pair)
         layoutToggle = findViewById(R.id.layout_toggle)
-        modeToggle = findViewById(R.id.mode_toggle)
         keyboard = findViewById(R.id.keyboard)
         trackpad = findViewById(R.id.trackpad)
+        controller = findViewById(R.id.controller)
 
         adapter = (application as App).adapter
         hid = (application as App).hid
 
         keyboard.onReport = hid::sendKeyboard
         trackpad.onReport = hid::sendMouse
+        controller.onReport = hid::sendController
         applyLayout(KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS)
         layoutToggle.setOnClickListener {
             applyLayout(if (keyboard.layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS)
         }
-        showTrackpad(prefs.getBoolean(PREF_TRACKPAD, false))
-        modeToggle.setOnClickListener { showTrackpad(trackpad.visibility != View.VISIBLE) }
+        for (mode in Mode.entries) findViewById<View>(mode.button).setOnClickListener { show(mode) }
+        show(Mode.entries.find { it.name == prefs.getString(PREF_MODE, null) } ?: Mode.KEYBOARD)
         action.setOnClickListener { onAction() }
         pair.setOnClickListener { startPairing() }
 
@@ -83,6 +91,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         // ダイアログや通知に操作が移ったとき、PC側でキーが押されたままになるのを防ぐ。
         keyboard.releaseAll()
         trackpad.releaseAll()
+        controller.releaseAll()
         super.onPause()
     }
 
@@ -172,6 +181,9 @@ class MainActivity : Activity(), HidDevice.Listener {
         if (state !is State.Connected) {
             keyboard.releaseAll()
             trackpad.releaseAll()
+            controller.releaseAll()
+        } else if (controller.visibility == View.VISIBLE) {
+            controller.sendCurrent()
         }
         render()
     }
@@ -217,13 +229,26 @@ class MainActivity : Activity(), HidDevice.Listener {
     }
 
     /** 固定した修飾キーは切り替えても保つ。Ctrl を固定してクリックする、といった操作ができる。 */
-    private fun showTrackpad(show: Boolean) {
+    private fun show(mode: Mode) {
         trackpad.releaseAll()
-        trackpad.visibility = if (show) View.VISIBLE else View.GONE
-        keyboard.visibility = if (show) View.GONE else View.VISIBLE
+        controller.releaseAll()
+        keyboard.visibility = if (mode == Mode.KEYBOARD) View.VISIBLE else View.GONE
         layoutToggle.visibility = keyboard.visibility
-        modeToggle.setText(if (show) R.string.show_keyboard else R.string.show_trackpad)
-        prefs.edit().putBoolean(PREF_TRACKPAD, show).apply()
+        trackpad.visibility = if (mode == Mode.MOUSE) View.VISIBLE else View.GONE
+        val shown = when (mode) {
+            Mode.GAMEPAD -> Controller.GAMEPAD
+            Mode.JOYSTICK -> Controller.JOYSTICK
+            else -> null
+        }
+        controller.visibility = if (shown != null) View.VISIBLE else View.GONE
+        if (shown != null) {
+            controller.controller = shown
+            controller.contentDescription =
+                getString(if (shown == Controller.GAMEPAD) R.string.gamepad_description else R.string.joystick_description)
+            controller.sendCurrent()
+        }
+        for (m in Mode.entries) findViewById<View>(m.button).isSelected = m == mode
+        prefs.edit().putString(PREF_MODE, mode.name).apply()
     }
 
     private fun hideSystemBars() {
@@ -254,7 +279,7 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     private companion object {
         const val PREF_LAYOUT = "layout"
-        const val PREF_TRACKPAD = "trackpad"
+        const val PREF_MODE = "mode"
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_DISCOVERABLE = 2
         const val SCAN_MODE_CHECK_DELAY_MS = 1000L

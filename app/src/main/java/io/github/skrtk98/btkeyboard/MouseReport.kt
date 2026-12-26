@@ -42,15 +42,12 @@ data class MouseReport(
             0xA1, 0x00, //   Collection (Physical)
             0x05, 0x09, //     Usage Page (Button)
             0x19, 0x01, //     Usage Minimum (1)
-            0x29, 0x03, //     Usage Maximum (3)
+            0x29, 0x08, //     Usage Maximum (8): 使うのは3つだけ。パディングを省くために8つ宣言する
             0x15, 0x00, //     Logical Minimum (0)
             0x25, 0x01, //     Logical Maximum (1)
             0x75, 0x01, //     Report Size (1)
-            0x95, 0x03, //     Report Count (3)
+            0x95, 0x08, //     Report Count (8)
             0x81, 0x02, //     Input (Data, Variable, Absolute): ボタン
-            0x75, 0x05, //     Report Size (5)
-            0x95, 0x01, //     Report Count (1)
-            0x81, 0x01, //     Input (Constant): パディング
             0x05, 0x01, //     Usage Page (Generic Desktop)
             0x09, 0x30, //     Usage (X)
             0x09, 0x31, //     Usage (Y)
@@ -67,7 +64,6 @@ data class MouseReport(
             0x81, 0x06, //     Input (Data, Variable, Relative): 縦スクロール
             0x05, 0x0C, //     Usage Page (Consumer)
             0x0A, 0x38, 0x02, // Usage (AC Pan)
-            0x95, 0x01, //     Report Count (1)
             0x81, 0x06, //     Input (Data, Variable, Relative): 横スクロール
             0xC0, //         End Collection
             0xC0, //       End Collection
