@@ -8,5 +8,7 @@ import android.bluetooth.BluetoothManager
 class App : Application() {
     val adapter: BluetoothAdapter by lazy { getSystemService(BluetoothManager::class.java).adapter }
     val preferences by lazy { Preferences(this) }
-    val hid by lazy { HidDevice(this, adapter) { preferences.autoReconnect } }
+    val hid by lazy {
+        HidDevice(this, adapter, { preferences.autoReconnect }) { preferences.selectPc(it.address, it.displayName()) }
+    }
 }

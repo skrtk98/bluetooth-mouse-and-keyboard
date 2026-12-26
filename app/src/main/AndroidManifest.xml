@@ -41,6 +41,12 @@
             android:exported="false"
             android:label="@string/settings"
             android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name=".ShortcutsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:label="@string/edit_shortcuts"
+            android:screenOrientation="sensorLandscape" />
         <service
             android:name=".HidService"
             android:exported="false"

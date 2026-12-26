@@ -129,6 +129,17 @@ enum class KeyLayout(val full: List<List<Key>>, val compact: List<List<Key>>) {
     fun fnKey(usage: Int): Key? =
         if (this == US && usage == Usage.ESC) US_GRAVE else FN_KEYS[usage]
 
+    /** ショートカットに使えるキー。修飾キーと Caps Lock は除く。 */
+    val shortcutKeys: List<Key> get() = full.flatten().filter {
+        !KeyboardState.isModifier(it.usage) && it.usage != Usage.CAPS_LOCK && !it.joinsAbove
+    }
+
+    /** この配列にないキーは番号で表す。 */
+    fun keyName(usage: Int): String = when (usage) {
+        Usage.SPACE -> "Space"
+        else -> full.flatten().find { it.usage == usage }?.label ?: "0x%02X".format(usage)
+    }
+
     private companion object {
         /** JIS では独立した半/全キーにあたる。 */
         val US_GRAVE = Key("`", 0x35, shifted = "~")
@@ -229,4 +240,4 @@ private fun digits(shifted: String, zeroShifted: String?) =
 
 private fun letters(chars: String) = chars.map { Key(it.toString(), letter(it)) }
 
-private fun letter(char: Char) = Usage.A + (char - 'A')
+fun letter(char: Char) = Usage.A + (char - 'A')

@@ -9,15 +9,44 @@
     <string name="mode_split">両方</string>
     <string name="settings">設定</string>
     <string name="back">戻る</string>
+    <string name="setting_pc">%1$s の設定</string>
+    <string name="setting_no_pc">PCの設定</string>
+    <string name="setting_pc_note">PCごとに保存されます。初めて接続したPCには、直前に使っていた設定が引き継がれます。</string>
+    <string name="setting_common">すべてのPCに共通の設定</string>
     <string name="setting_layout">配列</string>
     <string name="setting_layout_note">PC側のキーボード配列の設定に合わせてください。</string>
     <string name="layout_jis" translatable="false">JIS</string>
     <string name="layout_us" translatable="false">US</string>
+    <string name="setting_os">PCの種類</string>
+    <string name="setting_os_note">コピーなどのショートカットで送るキーが変わります。</string>
+    <string name="os_windows">Windows・Linux</string>
+    <string name="os_mac" translatable="false">Mac</string>
+    <string name="edit_shortcuts">ショートカットのボタン</string>
+    <string name="add">追加</string>
+    <string name="reset">初期状態に戻す</string>
+    <string name="reset_confirm">追加したボタンと並び順を消して、初期状態に戻しますか？</string>
+    <string name="move_up">上へ</string>
+    <string name="move_down">下へ</string>
+    <string name="remove">削除</string>
+    <string name="no_shortcuts">ボタンがありません。「追加」から選んでください。</string>
+    <string name="custom_keys">キーの組み合わせ…</string>
+    <string name="key">キー</string>
+    <string name="keyboard_width">「両方」でのキーボードの幅</string>
+    <string name="setting_theme">配色</string>
+    <string name="theme_dark">暗い</string>
+    <string name="theme_light">明るい</string>
+    <string name="haptics">キーを押したときに振動する</string>
+    <string name="haptics_note">スマホ本体の設定で、タッチ操作の振動をオフにしている場合は振動しません。</string>
+    <string name="setting_dim">操作がないとき画面を暗くする</string>
+    <string name="setting_dim_note">画面に触れると元の明るさに戻ります。その最初のタッチも、入力としてPCに送ります。</string>
+    <string name="dim_never">しない</string>
+    <string name="dim_30s">30秒</string>
+    <string name="dim_1m">1分</string>
+    <string name="dim_5m">5分</string>
     <string name="setting_size">大きさ（「両方」では常に60%）</string>
     <string name="setting_position">「両方」でのキーボードの位置</string>
     <string name="position_left">左</string>
     <string name="position_right">右</string>
-    <string name="setting_trackpad">トラックパッド</string>
     <string name="reverse_scroll">2本指スクロールの上下を逆にする</string>
     <string name="edge_scroll">端スクロール</string>
     <string name="edge_scroll_note">左右の端をなぞると上下に、上下の端をなぞると左右にスクロールします。</string>
@@ -31,7 +60,6 @@
     <string name="percent" translatable="false">%1$d%%</string>
     <string name="shortcut_bar">ショートカットバー</string>
     <string name="shortcut_bar_note">コピーや音量などのボタンを、キーボードとマウスの画面の上部に表示します。</string>
-    <string name="setting_connection">接続</string>
     <string name="auto_reconnect">自動で再接続する</string>
     <string name="auto_reconnect_note">PCのスリープや電波の途切れで接続が切れたとき、最長10分間つなぎ直しを試みます。その後も、アプリの画面を開くと再開します。</string>
     <string name="shortcuts_description">ショートカットバー</string>

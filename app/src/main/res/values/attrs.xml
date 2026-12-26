@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="keyNormal" format="color" />
+    <attr name="keySpecial" format="color" />
+    <attr name="keyPressed" format="color" />
+    <attr name="keyLatched" format="color" />
+    <attr name="keyLocked" format="color" />
+</resources>

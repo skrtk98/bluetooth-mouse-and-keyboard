@@ -15,12 +15,14 @@
         <TextView
             android:id="@+id/status"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:gravity="center_vertical"
             android:accessibilityLiveRegion="polite"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text"
+            android:drawablePadding="4dp"
+            android:textColor="?android:attr/textColorPrimary"
             android:textSize="14sp" />
 
         <Button

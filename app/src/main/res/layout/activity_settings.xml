@@ -24,15 +24,17 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="@string/settings"
-            android:textColor="@color/text"
+            android:textColor="?android:attr/textColorPrimary"
             android:textSize="18sp" />
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -40,8 +42,12 @@
             android:paddingBottom="24dp">
 
             <TextView
-                style="@style/SettingHeading"
-                android:text="@string/mode_keyboard" />
+                android:id="@+id/pc_heading"
+                style="@style/SettingHeading" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/setting_pc_note" />
 
             <LinearLayout style="@style/SettingRow">
 
@@ -70,6 +76,123 @@
             <TextView
                 style="@style/SettingNote"
                 android:text="@string/setting_layout_note" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/setting_os" />
+
+                <RadioGroup
+                    android:id="@+id/os"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/os_windows"
+                        style="@style/SettingChoice"
+                        android:text="@string/os_windows" />
+
+                    <RadioButton
+                        android:id="@+id/os_mac"
+                        style="@style/SettingChoice"
+                        android:text="@string/os_mac" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/setting_os_note" />
+
+            <TextView
+                android:id="@+id/edit_shortcuts"
+                style="@style/SettingLink"
+                android:text="@string/edit_shortcuts" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    android:labelFor="@id/pointer_speed"
+                    style="@style/SettingLabel"
+                    android:text="@string/pointer_speed" />
+
+                <SeekBar
+                    android:id="@+id/pointer_speed"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/pointer_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    android:labelFor="@id/acceleration"
+                    style="@style/SettingLabel"
+                    android:text="@string/acceleration" />
+
+                <SeekBar
+                    android:id="@+id/acceleration"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/acceleration_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/acceleration_note" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    android:labelFor="@id/scroll_speed"
+                    style="@style/SettingLabel"
+                    android:text="@string/scroll_speed" />
+
+                <SeekBar
+                    android:id="@+id/scroll_speed"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/scroll_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/reverse_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/reverse_scroll" />
+
+            <Switch
+                android:id="@+id/edge_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/edge_scroll" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/edge_scroll_note" />
+
+            <Switch
+                android:id="@+id/circular_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/circular_scroll" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/circular_scroll_note" />
+
+            <Switch
+                android:id="@+id/reverse_edge_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/reverse_edge_scroll" />
+
+            <TextView
+                style="@style/SettingHeading"
+                android:text="@string/setting_common" />
 
             <LinearLayout style="@style/SettingRow">
 
@@ -119,6 +242,22 @@
                 </RadioGroup>
             </LinearLayout>
 
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    android:labelFor="@id/keyboard_width"
+                    style="@style/SettingLabel"
+                    android:text="@string/keyboard_width" />
+
+                <SeekBar
+                    android:id="@+id/keyboard_width"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/keyboard_width_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
             <Switch
                 android:id="@+id/shortcut_bar"
                 style="@style/SettingSwitch"
@@ -128,93 +267,76 @@
                 style="@style/SettingNote"
                 android:text="@string/shortcut_bar_note" />
 
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/setting_theme" />
+
+                <RadioGroup
+                    android:id="@+id/theme"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/theme_dark"
+                        style="@style/SettingChoice"
+                        android:text="@string/theme_dark" />
+
+                    <RadioButton
+                        android:id="@+id/theme_light"
+                        style="@style/SettingChoice"
+                        android:text="@string/theme_light" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/haptics"
+                style="@style/SettingSwitch"
+                android:text="@string/haptics" />
+
             <TextView
-                style="@style/SettingHeading"
-                android:text="@string/setting_trackpad" />
+                style="@style/SettingNote"
+                android:text="@string/haptics_note" />
 
             <LinearLayout style="@style/SettingRow">
 
                 <TextView
                     style="@style/SettingLabel"
-                    android:labelFor="@+id/pointer_speed"
-                    android:text="@string/pointer_speed" />
+                    android:text="@string/setting_dim" />
 
-                <SeekBar
-                    android:id="@+id/pointer_speed"
-                    style="@style/SettingSeekBar" />
+                <RadioGroup
+                    android:id="@+id/dim"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/pointer_speed_value"
-                    style="@style/SettingValue" />
-            </LinearLayout>
+                    <RadioButton
+                        android:id="@+id/dim_never"
+                        style="@style/SettingChoice"
+                        android:text="@string/dim_never" />
 
-            <LinearLayout style="@style/SettingRow">
+                    <RadioButton
+                        android:id="@+id/dim_30s"
+                        style="@style/SettingChoice"
+                        android:text="@string/dim_30s" />
 
-                <TextView
-                    style="@style/SettingLabel"
-                    android:labelFor="@+id/acceleration"
-                    android:text="@string/acceleration" />
+                    <RadioButton
+                        android:id="@+id/dim_1m"
+                        style="@style/SettingChoice"
+                        android:text="@string/dim_1m" />
 
-                <SeekBar
-                    android:id="@+id/acceleration"
-                    style="@style/SettingSeekBar" />
-
-                <TextView
-                    android:id="@+id/acceleration_value"
-                    style="@style/SettingValue" />
+                    <RadioButton
+                        android:id="@+id/dim_5m"
+                        style="@style/SettingChoice"
+                        android:text="@string/dim_5m" />
+                </RadioGroup>
             </LinearLayout>
 
             <TextView
                 style="@style/SettingNote"
-                android:text="@string/acceleration_note" />
-
-            <LinearLayout style="@style/SettingRow">
-
-                <TextView
-                    style="@style/SettingLabel"
-                    android:labelFor="@+id/scroll_speed"
-                    android:text="@string/scroll_speed" />
-
-                <SeekBar
-                    android:id="@+id/scroll_speed"
-                    style="@style/SettingSeekBar" />
-
-                <TextView
-                    android:id="@+id/scroll_speed_value"
-                    style="@style/SettingValue" />
-            </LinearLayout>
-
-            <Switch
-                android:id="@+id/reverse_scroll"
-                style="@style/SettingSwitch"
-                android:text="@string/reverse_scroll" />
-
-            <Switch
-                android:id="@+id/edge_scroll"
-                style="@style/SettingSwitch"
-                android:text="@string/edge_scroll" />
-
-            <TextView
-                style="@style/SettingNote"
-                android:text="@string/edge_scroll_note" />
-
-            <Switch
-                android:id="@+id/circular_scroll"
-                style="@style/SettingSwitch"
-                android:text="@string/circular_scroll" />
-
-            <TextView
-                style="@style/SettingNote"
-                android:text="@string/circular_scroll_note" />
-
-            <Switch
-                android:id="@+id/reverse_edge_scroll"
-                style="@style/SettingSwitch"
-                android:text="@string/reverse_edge_scroll" />
-
-            <TextView
-                style="@style/SettingHeading"
-                android:text="@string/setting_connection" />
+                android:text="@string/setting_dim_note" />
 
             <Switch
                 android:id="@+id/auto_reconnect"

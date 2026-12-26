@@ -19,8 +19,8 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     /** 押している間に通常キーやマウスと組み合わせて使われた修飾キー。離してもラッチしない。 */
     private var usedInChord = 0
 
-    /** ショートカットのボタンで押しているキー。0 は押していない。 */
-    private var shortcutModifiers = 0
+    /** ショートカットのボタンで押しているキー。押していなければ null と 0。 */
+    private var shortcutModifiers: Int? = null
     private var shortcutKey = 0
 
     val fnActive get() = (held or latched or locked) and bit(Usage.FN) != 0
@@ -79,7 +79,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         if (shortcutKey == 0) return
         shortcutKey = 0
         emit()
-        shortcutModifiers = 0
+        shortcutModifiers = null
         emit()
     }
 
@@ -95,7 +95,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         latched = 0
         locked = 0
         usedInChord = 0
-        shortcutModifiers = 0
+        shortcutModifiers = null
         shortcutKey = 0
         emit()
     }
@@ -114,7 +114,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     private fun emit() {
         val report = ByteArray(KeyboardReport.SIZE)
         // 下位8ビットが修飾キー。その上の Fn のビットはここで落ちる。
-        val sticky = if (shortcutModifiers == 0) latched or locked else shortcutModifiers
+        val sticky = shortcutModifiers ?: (latched or locked)
         report[0] = (held or sticky).toByte()
         val pressed = if (shortcutKey == 0) keys else keys + shortcutKey
         if (pressed.size > KeyboardReport.MAX_KEYS) {

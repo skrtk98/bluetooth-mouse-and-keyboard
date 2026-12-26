@@ -1,13 +1,71 @@
 package io.github.skrtk98.btkeyboard
 
-/** ショートカットバーのボタン。[modifiers] はキーボードレポートの修飾キーのビット。 */
-enum class Shortcut(val label: Int, val modifiers: Int, val usage: Int) {
-    UNDO(R.string.shortcut_undo, KeyboardReport.CTRL, Usage.A + ('Z' - 'A')),
-    CUT(R.string.shortcut_cut, KeyboardReport.CTRL, Usage.A + ('X' - 'A')),
-    COPY(R.string.shortcut_copy, KeyboardReport.CTRL, Usage.A + ('C' - 'A')),
-    PASTE(R.string.shortcut_paste, KeyboardReport.CTRL, Usage.A + ('V' - 'A')),
-    SWITCH_APP(R.string.shortcut_switch_app, KeyboardReport.ALT, Usage.TAB),
-    LOCK(R.string.shortcut_lock, KeyboardReport.GUI, Usage.A + ('L' - 'A')),
+import android.content.Context
+
+/** ショートカットバーのボタン。 */
+sealed interface Shortcut {
+    /** 保存用の名前。 */
+    val id: String
+
+    fun keys(mac: Boolean): Keys
+
+    companion object {
+        val DEFAULT: List<Shortcut> = Preset.entries
+
+        fun format(shortcuts: List<Shortcut>) = shortcuts.joinToString(",") { it.id }
+
+        /** 読み取れないものは飛ばす。 */
+        fun parse(text: String): List<Shortcut> = text.split(",").mapNotNull { id ->
+            Preset.entries.find { it.id == id } ?: Keys.parse(id)
+        }.distinct()
+    }
+}
+
+/**
+ * PCに送るキー。[modifiers] はキーボードレポートの修飾キーのビット。
+ * [consumer] なら [usage] を [ConsumerReport] で送る。
+ */
+data class Keys(val modifiers: Int, val usage: Int, val consumer: Boolean = false) : Shortcut {
+    override val id get() = "$modifiers+$usage"
+
+    override fun keys(mac: Boolean) = this
+
+    /** ボタンに表示する「Ctrl+Shift+T」のような名前。キーの刻印は [layout] に合わせる。 */
+    fun label(layout: KeyLayout, mac: Boolean): String =
+        (modifierNames(mac).filterKeys { modifiers and it != 0 }.values + layout.keyName(usage)).joinToString("+")
+
+    companion object {
+        fun modifierNames(mac: Boolean) = mapOf(
+            KeyboardReport.CTRL to "Ctrl",
+            KeyboardReport.SHIFT to "Shift",
+            KeyboardReport.ALT to if (mac) "Option" else "Alt",
+            KeyboardReport.GUI to if (mac) "Cmd" else "Win",
+        )
+
+        fun parse(id: String): Keys? {
+            val parts = id.split("+").map { it.toIntOrNull() ?: return null }
+            if (parts.size != 2 || parts[0] !in 0..0x0F || parts[1] !in Usage.A until Usage.LEFT_CTRL) return null
+            return Keys(parts[0], parts[1])
+        }
+    }
+}
+
+/** あらかじめ用意したボタン。 */
+enum class Preset(val label: Int, private val windows: Keys, private val mac: Keys = windows) : Shortcut {
+    UNDO(R.string.shortcut_undo, 'Z'),
+    CUT(R.string.shortcut_cut, 'X'),
+    COPY(R.string.shortcut_copy, 'C'),
+    PASTE(R.string.shortcut_paste, 'V'),
+    SWITCH_APP(
+        R.string.shortcut_switch_app,
+        Keys(KeyboardReport.ALT, Usage.TAB),
+        Keys(KeyboardReport.GUI, Usage.TAB),
+    ),
+    LOCK(
+        R.string.shortcut_lock,
+        Keys(KeyboardReport.GUI, letter('L')),
+        Keys(KeyboardReport.CTRL or KeyboardReport.GUI, letter('Q')),
+    ),
     PREVIOUS(R.string.shortcut_previous, ConsumerReport.PREVIOUS),
     PLAY_PAUSE(R.string.shortcut_play_pause, ConsumerReport.PLAY_PAUSE),
     NEXT(R.string.shortcut_next, ConsumerReport.NEXT),
@@ -15,8 +73,18 @@ enum class Shortcut(val label: Int, val modifiers: Int, val usage: Int) {
     VOLUME_DOWN(R.string.shortcut_volume_down, ConsumerReport.VOLUME_DOWN),
     VOLUME_UP(R.string.shortcut_volume_up, ConsumerReport.VOLUME_UP);
 
-    /** 修飾キーのないものは、すべて [ConsumerReport] で送る。 */
-    constructor(label: Int, consumerUsage: Int) : this(label, 0, consumerUsage)
+    /** Ctrl(Mac では Command)と組み合わせるもの。 */
+    constructor(label: Int, char: Char) :
+        this(label, Keys(KeyboardReport.CTRL, letter(char)), Keys(KeyboardReport.GUI, letter(char)))
 
-    val isConsumer get() = modifiers == 0
+    constructor(label: Int, consumerUsage: Int) : this(label, Keys(0, consumerUsage, consumer = true))
+
+    override val id get() = name
+
+    override fun keys(mac: Boolean) = if (mac) this.mac else windows
+}
+
+fun Shortcut.label(context: Context, preferences: Preferences): String = when (this) {
+    is Preset -> context.getString(label)
+    is Keys -> label(preferences.layout, preferences.mac)
 }

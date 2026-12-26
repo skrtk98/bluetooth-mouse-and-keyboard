@@ -50,9 +50,10 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
     private val axes = IntArray(ControllerReport.AXES)
 
     /** 手を離しても、ほかの画面に切り替えても保つ。実機と同じく、奥（上）が最小値。 */
-    private var throttle = ControllerReport.AXIS_MAX
+    var throttle = ControllerReport.AXIS_MAX
     private var sent = report()
 
+    private val colors = KeyColors(context)
     private val density = resources.displayMetrics.density
     private val gap = 3 * density
     private val radius = 6 * density
@@ -60,11 +61,11 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2 * density
-        color = KeyColors.NORMAL
+        color = colors.normal
     }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = context.getColor(R.color.text)
+        color = colors.text
     }
 
     /** スロットル以外を離した状態に戻す。 */
@@ -269,8 +270,8 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         }
     }
 
-    private fun color(control: Control, normal: Int = KeyColors.NORMAL) =
-        if (pointers.indexOfValue(control) >= 0) KeyColors.PRESSED else normal
+    private fun color(control: Control, normal: Int = colors.normal) =
+        if (pointers.indexOfValue(control) >= 0) colors.pressed else normal
 
     private fun drawButton(canvas: Canvas, control: ButtonControl) {
         val area = control.bounds
@@ -289,12 +290,12 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         val arm = r / 3
         val cx = area.centerX()
         val cy = area.centerY()
-        fill.color = KeyColors.NORMAL
+        fill.color = colors.normal
         canvas.drawRoundRect(cx - r, cy - arm, cx + r, cy + arm, radius, radius, fill)
         canvas.drawRoundRect(cx - arm, cy - r, cx + arm, cy + r, radius, radius, fill)
         if (hat != ControllerReport.HAT_CENTER) {
             val angle = hat * Math.PI / 4
-            fill.color = KeyColors.PRESSED
+            fill.color = colors.pressed
             canvas.drawCircle(
                 cx + (Math.sin(angle) * (r - arm)).toFloat(), cy - (Math.cos(angle) * (r - arm)).toFloat(), arm, fill,
             )
@@ -302,7 +303,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
     }
 
     private fun drawStick(canvas: Canvas, control: StickControl) {
-        fill.color = KeyColors.SPECIAL
+        fill.color = colors.special
         drawArea(canvas, control.bounds)
         val touched = pointers.indexOfValue(control) >= 0
         val cx = if (touched) control.originX else control.bounds.centerX()
@@ -321,7 +322,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
 
     private fun drawSlider(canvas: Canvas, control: SliderControl) {
         val area = control.bounds
-        fill.color = KeyColors.SPECIAL
+        fill.color = colors.special
         drawArea(canvas, area)
         val offset = control.travel() * axes[control.axis] / ControllerReport.AXIS_MAX
         val x = area.centerX() + if (control.vertical) 0f else offset

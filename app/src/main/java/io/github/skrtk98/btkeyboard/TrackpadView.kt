@@ -15,6 +15,7 @@ import android.view.View
 class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     var onReport: (MouseReport) -> Unit = {}
 
+    private val colors = KeyColors(context)
     private val density = resources.displayMetrics.density
     private val gap = 2 * density
     private val radius = 6 * density
@@ -75,12 +76,12 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = context.getColor(R.color.text)
+        color = colors.text
     }
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = density
-        color = context.getColor(R.color.text)
+        color = colors.text
         alpha = 0x40
     }
     private var hints = emptyList<String>()
@@ -160,7 +161,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         TrackpadGestures.Point(getPointerId(index), getX(index) / density, getY(index) / density)
 
     override fun onDraw(canvas: Canvas) {
-        drawArea(canvas, pad, KeyColors.SPECIAL)
+        drawArea(canvas, pad, colors.special)
         if (options.edgeScroll || options.circularScroll) drawEdge(canvas)
         drawArea(canvas, left, buttonColor(MouseReport.LEFT))
         drawArea(canvas, middle, buttonColor(MouseReport.MIDDLE))
@@ -195,7 +196,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     private fun buttonColor(button: Int) =
-        if (buttonPointers.indexOfValue(button) >= 0) KeyColors.PRESSED else KeyColors.NORMAL
+        if (buttonPointers.indexOfValue(button) >= 0) colors.pressed else colors.normal
 
     private fun RectF.textBaseline() = centerY() - (text.ascent() + text.descent()) / 2
 

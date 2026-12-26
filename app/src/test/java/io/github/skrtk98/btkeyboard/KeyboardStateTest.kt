@@ -103,6 +103,13 @@ class KeyboardStateTest {
         assertEquals(KeyboardState.Sticky.LOCKED, state.sticky(shift))
     }
 
+    @Test fun shortcutWithoutModifiersIgnoresStickyModifiers() {
+        tap(shift); tap(shift)
+        reports.clear()
+        state.shortcutDown(0, b); state.shortcutUp()
+        assertEquals(listOf(report(0), report(0, b), report(0), report(2)), reports)
+    }
+
     @Test fun releaseAllDropsShortcut() {
         state.shortcutDown(KeyboardReport.CTRL, b); state.releaseAll()
         assertEquals(report(0), reports.last())

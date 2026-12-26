@@ -21,6 +21,7 @@ class HidDevice(
     private val context: Context,
     private val adapter: BluetoothAdapter,
     private val autoReconnect: () -> Boolean,
+    private val onConnected: (BluetoothDevice) -> Unit,
 ) {
     interface Listener {
         fun onStateChanged(state: State)
@@ -29,16 +30,19 @@ class HidDevice(
     }
 
     sealed interface State {
+        /** 接続している、または接続しようとしている相手。 */
+        val device: BluetoothDevice? get() = null
+
         data object Stopped : State
         data object Unsupported : State
         data object Registering : State
         data object RegisterFailed : State
         data object Ready : State
-        data class Connecting(val device: BluetoothDevice) : State
+        data class Connecting(override val device: BluetoothDevice) : State
 
         /** 切れた接続を自動でつなぎ直している。接続を試している間と、次に試すまでの間の両方を含む。 */
-        data class Reconnecting(val device: BluetoothDevice) : State
-        data class Connected(val device: BluetoothDevice) : State
+        data class Reconnecting(override val device: BluetoothDevice) : State
+        data class Connected(override val device: BluetoothDevice) : State
     }
 
     /** 画面が表示されている間だけ設定される。 */
@@ -87,6 +91,13 @@ class HidDevice(
     private val backoff = ReconnectBackoff()
     private val reconnectAttempt = Runnable { tryReconnect() }
 
+    /** 接続を要求し、結果の通知を待っている。 */
+    private var attempting = false
+
+    /** 別のPCへ切り替えるときに、切断を待っている相手。 */
+    private var leaving: BluetoothDevice? = null
+    private val connectNext = Runnable { connectAfterLeaving() }
+
     /** ユーザーの操作で切断している。 */
     private var disconnecting = false
 
@@ -129,16 +140,31 @@ class HidDevice(
 
         override fun onConnectionStateChanged(device: BluetoothDevice, newState: Int) {
             if (!active) return
+            if (device == leaving) {
+                when (newState) {
+                    BluetoothProfile.STATE_DISCONNECTED -> connectAfterLeaving()
+                    // 取り消しが間に合わずに接続された。
+                    BluetoothProfile.STATE_CONNECTED -> hid?.disconnect(device)
+                }
+                return
+            }
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
+                    // 切り替え元のPCが、自分からつなぎ直してくることがある。選んだPCを優先する。
+                    val wanted = (state as? State.Connecting)?.device
+                    if (wanted != null && wanted != device) {
+                        leave(device)
+                        return
+                    }
                     clearQueue()
                     forgetReconnect()
                     disconnecting = false
+                    onConnected(device)
                     state = State.Connected(device)
                     prefs.edit().putString(PREF_LAST_DEVICE, device.address).apply()
                 }
                 BluetoothProfile.STATE_CONNECTING ->
-                    if (state !is State.Reconnecting) state = State.Connecting(device)
+                    if (state == State.Ready) state = State.Connecting(device)
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     val current = state
                     if (current is State.Connecting && current.device == device) {
@@ -248,10 +274,16 @@ class HidDevice(
         val device = (state as? State.Reconnecting)?.device ?: return
         handler.removeCallbacks(reconnectAttempt)
         if (!autoReconnect() || device.bondState != BluetoothDevice.BOND_BONDED) return stopReconnecting()
-        if (hid?.connect(device) == true) {
+        if (attempting) {
+            // 途中で止まった接続が Android 側に残ると、以後の要求はすべて断られる。取り消してから試し直す。
+            attempting = false
+            hid?.disconnect(device)
+            handler.postDelayed(reconnectAttempt, CANCEL_WAIT_MS)
+        } else if (hid?.connect(device) == true) {
             Log.i(TAG, "reconnecting")
             // 失敗しても通知されないことがあるので、時間を置いて次を予約しておく。
             scheduleReconnect(device, ATTEMPT_TIMEOUT_MS)
+            attempting = true
         } else {
             scheduleReconnect(device)
         }
@@ -260,6 +292,7 @@ class HidDevice(
     /** [wait] は、今の試行の結果を待つ時間。 */
     private fun scheduleReconnect(device: BluetoothDevice, wait: Long = 0) {
         handler.removeCallbacks(reconnectAttempt)
+        attempting = false
         val delay = backoff.nextDelay(SystemClock.elapsedRealtime())
         if (delay == null) {
             // reconnectTarget は残し、次に画面を開いたときに再開する。
@@ -272,7 +305,10 @@ class HidDevice(
 
     private fun forgetReconnect() {
         reconnectTarget = null
+        attempting = false
         handler.removeCallbacks(reconnectAttempt)
+        leaving = null
+        handler.removeCallbacks(connectNext)
     }
 
     /** ペアリングを始めるときなど、自動の再接続をやめる。試行中の接続も取り消す。 */
@@ -301,6 +337,39 @@ class HidDevice(
         }
     }
 
+    /** 今のPCとの接続や再接続をやめて、[device] に接続する。 */
+    fun switchTo(device: BluetoothDevice) {
+        val current = state.device ?: return connect(device)
+        if (current == device) return
+        val from = leaving ?: current
+        forgetReconnect()
+        if (!leave(from) && state is State.Connected) {
+            forgetReconnect()
+            listener?.onConnectFailed()
+            return
+        }
+        clearQueue()
+        state = State.Connecting(device)
+    }
+
+    /** 同時に接続できるPCは1台だけなので、[device] の切断を待ってから次に接続する。 */
+    private fun leave(device: BluetoothDevice): Boolean {
+        leaving = device
+        // 既に切れていると、切断の通知は来ない。
+        handler.removeCallbacks(connectNext)
+        handler.postDelayed(connectNext, LEAVE_TIMEOUT_MS)
+        return hid?.disconnect(device) == true
+    }
+
+    private fun connectAfterLeaving() {
+        val device = (state as? State.Connecting)?.device
+        leaving = null
+        handler.removeCallbacks(connectNext)
+        if (device == null || hid?.connect(device) == true) return
+        state = State.Ready
+        listener?.onConnectFailed()
+    }
+
     fun disconnect() {
         val device = when (val s = state) {
             is State.Connected -> s.device
@@ -309,6 +378,7 @@ class HidDevice(
             else -> return
         }
         disconnecting = state is State.Connected
+        forgetReconnect()
         // 自分で切るときは「接続できませんでした」を出さない。
         if (state is State.Connecting) state = State.Ready
         hid?.disconnect(device)
@@ -386,5 +456,10 @@ class HidDevice(
         const val RETRY_DELAY_MS = 10L
         const val MAX_RETRIES = 100
         const val ATTEMPT_TIMEOUT_MS = 8_000L
+        const val CANCEL_WAIT_MS = 1_000L
+        const val LEAVE_TIMEOUT_MS = 2_000L
     }
 }
+
+@SuppressLint("MissingPermission")
+fun BluetoothDevice.displayName(): String = name ?: address

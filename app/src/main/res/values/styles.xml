@@ -2,8 +2,28 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
+        <item name="android:textColorPrimary">@color/text</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="keyNormal">#343842</item>
+        <item name="keySpecial">#252830</item>
+        <item name="keyPressed">#5B9DFF</item>
+        <item name="keyLatched">#3A5F99</item>
+        <item name="keyLocked">#B35C1E</item>
+    </style>
+
+    <style name="AppTheme.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background_light</item>
+        <item name="android:textColorPrimary">@color/text_light</item>
+        <item name="android:colorAccent">@color/accent_light</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="keyNormal">#FFFFFF</item>
+        <item name="keySpecial">#C9CFD9</item>
+        <item name="keyPressed">#7FB1FF</item>
+        <item name="keyLatched">#B3CFFB</item>
+        <item name="keyLocked">#F2AE72</item>
     </style>
 
     <style name="ModeButton" parent="@android:style/Widget.Material.Button.Borderless">
@@ -19,7 +39,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">16dp</item>
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -35,7 +55,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">16sp</item>
     </style>
 
@@ -53,6 +73,17 @@
         <item name="android:textSize">16sp</item>
     </style>
 
+    <style name="SettingLink">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:drawableEnd">@drawable/ic_next</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
     <style name="SettingSeekBar" parent="@android:style/Widget.Material.SeekBar">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">48dp</item>
@@ -63,7 +94,7 @@
         <item name="android:layout_width">56dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">end</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">16sp</item>
     </style>
 
@@ -72,7 +103,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginBottom">8dp</item>
         <item name="android:alpha">0.7</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">13sp</item>
     </style>
 </resources>

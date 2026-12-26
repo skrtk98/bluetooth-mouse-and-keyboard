@@ -13,12 +13,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import io.github.skrtk98.btkeyboard.HidDevice.State
@@ -38,6 +40,8 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var hid: HidDevice
 
     private var mode = Mode.KEYBOARD
+    private var lightTheme = false
+    private val dim = Runnable { setBrightness(DIM_BRIGHTNESS) }
 
     private lateinit var status: TextView
     private lateinit var action: Button
@@ -50,6 +54,8 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lightTheme = preferences.lightTheme
+        applyTheme(lightTheme)
         setContentView(R.layout.activity_main)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -74,16 +80,18 @@ class MainActivity : Activity(), HidDevice.Listener {
             hid.sendMouse(report)
         }
         controller.onReport = hid::sendController
-        shortcuts.onChange = { shortcut ->
+        shortcuts.onChange = { keys ->
             // 押すボタンが替わるときも、前のキーを必ず離す。
-            keyboard.setShortcut(shortcut?.takeUnless { it.isConsumer })
-            hid.sendConsumer(shortcut?.takeIf { it.isConsumer }?.usage ?: 0)
+            keyboard.setShortcut(keys?.takeUnless { it.consumer })
+            hid.sendConsumer(keys?.takeIf { it.consumer }?.usage ?: 0)
         }
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         for (mode in Mode.entries) findViewById<View>(mode.button).setOnClickListener { show(mode) }
+        savedInstanceState?.let { controller.throttle = it.getInt(KEY_THROTTLE) }
         show(Mode.entries.find { it.name == preferences.mode } ?: Mode.KEYBOARD)
+        status.setOnClickListener { chooseDevice() }
         action.setOnClickListener { onAction() }
         pair.setOnClickListener { startPairing() }
 
@@ -92,11 +100,18 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     override fun onStart() {
         super.onStart()
+        if (preferences.lightTheme != lightTheme) recreate()
         applySettings()
         hid.listener = this
         keyboard.leds = hid.leds
         if (hasPermission()) hid.resumeReconnecting()
         startService()
+    }
+
+    /** 配色を変えて作り直しても、スロットルの位置を保つ。 */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_THROTTLE, controller.throttle)
     }
 
     override fun onStop() {
@@ -113,6 +128,35 @@ class MainActivity : Activity(), HidDevice.Listener {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hideSystemBars()
+        wakeScreen()
+        if (hasFocus) scheduleDim()
+    }
+
+    /** 暗くなった後の最初のタッチも、そのまま入力として扱う。 */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> wakeScreen()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> scheduleDim()
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun wakeScreen() {
+        window.decorView.removeCallbacks(dim)
+        setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+    }
+
+    private fun scheduleDim() {
+        window.decorView.removeCallbacks(dim)
+        val seconds = preferences.dimAfter
+        if (seconds > 0 && hasWindowFocus()) window.decorView.postDelayed(dim, seconds * 1000L)
+    }
+
+    private fun setBrightness(brightness: Float) {
+        val attributes = window.attributes
+        if (attributes.screenBrightness == brightness) return
+        attributes.screenBrightness = brightness
+        window.attributes = attributes
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, results: IntArray) {
@@ -193,9 +237,16 @@ class MainActivity : Activity(), HidDevice.Listener {
             toast(getString(R.string.no_paired_devices))
             return
         }
+        val current = hid.state.device
         AlertDialog.Builder(this)
             .setTitle(R.string.choose_device)
-            .setItems(devices.map { it.displayName() }.toTypedArray()) { _, i -> hid.connect(devices[i]) }
+            .setSingleChoiceItems(
+                devices.map { it.displayName() }.toTypedArray(), devices.indexOf(current),
+            ) { dialog, i ->
+                dialog.dismiss()
+                releaseAll()
+                hid.switchTo(devices[i])
+            }
             .show()
     }
 
@@ -203,9 +254,11 @@ class MainActivity : Activity(), HidDevice.Listener {
         // 切断時にPC側ではすべて離されるため、固定した修飾キーなどの表示もそろえる。
         if (state !is State.Connected) {
             releaseAll()
-        } else if (controller.visibility == View.VISIBLE) {
-            controller.sendCurrent()
+        } else {
+            // PCごとの設定に切り替える。
+            applySettings()
         }
+        if (state is State.Connected && controller.visibility == View.VISIBLE) controller.sendCurrent()
         render()
     }
 
@@ -231,6 +284,12 @@ class MainActivity : Activity(), HidDevice.Listener {
                 is State.Connected -> getString(R.string.status_connected, state.device.displayName())
             }
         }
+        // 接続先があるときは、PC名を押して別のPCに切り替えられる。
+        val canSwitch = hasPermission() && adapter.isEnabled && state.device != null
+        status.isClickable = canSwitch
+        status.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, if (canSwitch) R.drawable.ic_expand else 0, 0,
+        )
         action.setText(
             when {
                 !hasPermission() -> R.string.allow
@@ -257,12 +316,25 @@ class MainActivity : Activity(), HidDevice.Listener {
             acceleration = preferences.acceleration / 100f,
             scrollSpeed = preferences.scrollSpeed / 100f,
         )
+        shortcuts.buttons = preferences.shortcuts.map {
+            ShortcutBar.Button(it.label(this, preferences), it.keys(preferences.mac))
+        }
         showShortcuts()
+        for (view in listOf(shortcuts, keyboard, trackpad, controller)) {
+            view.isHapticFeedbackEnabled = preferences.haptics
+        }
+        keyboard.setWeight(preferences.keyboardWidth)
+        trackpad.setWeight(100 - preferences.keyboardWidth)
         panes.bringChildToFront(if (preferences.keyboardOnRight) keyboard else trackpad)
     }
 
-    private fun showShortcuts() =
-        shortcuts.show(preferences.shortcutBar && mode != Mode.GAMEPAD && mode != Mode.JOYSTICK)
+    private fun View.setWeight(weight: Int) {
+        layoutParams = (layoutParams as LinearLayout.LayoutParams).also { it.weight = weight.toFloat() }
+    }
+
+    private fun showShortcuts() = shortcuts.show(
+        preferences.shortcutBar && shortcuts.buttons.isNotEmpty() && mode != Mode.GAMEPAD && mode != Mode.JOYSTICK,
+    )
 
     private fun applyLayout() =
         keyboard.setLayout(preferences.layout, preferences.compact || mode == Mode.SPLIT)
@@ -323,12 +395,12 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private fun BluetoothDevice.displayName(): String = name ?: address
-
     private fun BluetoothDevice.isComputer() =
         bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
 
     private companion object {
+        const val DIM_BRIGHTNESS = 0.01f
+        const val KEY_THROTTLE = "throttle"
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_DISCOVERABLE = 2
         const val SCAN_MODE_CHECK_DELAY_MS = 1000L

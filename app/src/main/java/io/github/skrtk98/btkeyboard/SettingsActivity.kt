@@ -1,30 +1,58 @@
 package io.github.skrtk98.btkeyboard
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import kotlin.reflect.KMutableProperty0
 
-/** 変更はすぐに保存され、[MainActivity] に戻ったときに反映される。 */
-class SettingsActivity : Activity() {
+/** 設定に関する画面の共通部分。接続先のPCが変わったら、そのPCの設定で作り直す。 */
+abstract class SettingsScreen(private val layout: Int) : Activity() {
+    protected val preferences by lazy { (application as App).preferences }
+    protected lateinit var list: ViewGroup
+        private set
+    private var pc: String? = null
+    private val pcListener: () -> Unit = { recreate() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings)
+        applyTheme(preferences.lightTheme)
+        setContentView(layout)
+        pc = preferences.pc
+        list = findViewById(R.id.list)
+        // 作り直したときに、前のPCの値が部品に復元されて保存されるのを防ぐ。
+        list.isSaveFromParentEnabled = false
         findViewById<View>(R.id.back).setOnClickListener { finish() }
+    }
 
-        val preferences = (application as App).preferences
-        bindChoice(R.id.layout, if (preferences.layout == KeyLayout.JIS) R.id.layout_jis else R.id.layout_us) {
-            preferences.layout = if (it == R.id.layout_jis) KeyLayout.JIS else KeyLayout.US
-        }
-        bindChoice(R.id.size, if (preferences.compact) R.id.size_compact else R.id.size_full) {
-            preferences.compact = it == R.id.size_compact
-        }
-        bindChoice(R.id.position, if (preferences.keyboardOnRight) R.id.position_right else R.id.position_left) {
-            preferences.keyboardOnRight = it == R.id.position_right
+    override fun onStart() {
+        super.onStart()
+        preferences.onPcChanged = pcListener
+        if (preferences.pc != pc) recreate()
+    }
+
+    override fun onStop() {
+        // 次の設定画面の onStart が先に呼ばれるので、その登録を消さない。
+        if (preferences.onPcChanged === pcListener) preferences.onPcChanged = null
+        super.onStop()
+    }
+}
+
+/** 変更はすぐに保存され、[MainActivity] に戻ったときに反映される。 */
+class SettingsActivity : SettingsScreen(R.layout.activity_settings) {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        findViewById<TextView>(R.id.pc_heading).text =
+            preferences.pcName?.let { getString(R.string.setting_pc, it) } ?: getString(R.string.setting_no_pc)
+        bindChoice(R.id.layout, preferences::layout, R.id.layout_jis to KeyLayout.JIS, R.id.layout_us to KeyLayout.US)
+        bindChoice(R.id.os, preferences::mac, R.id.os_windows to false, R.id.os_mac to true)
+        findViewById<View>(R.id.edit_shortcuts).setOnClickListener {
+            startActivity(Intent(this, ShortcutsActivity::class.java))
         }
 
         val reverseEdge = findViewById<View>(R.id.reverse_edge_scroll)
@@ -37,24 +65,38 @@ class SettingsActivity : Activity() {
         bindSwitch(R.id.reverse_edge_scroll, preferences::reverseEdgeScroll)
         updateReverseEdge()
 
-        bindPercent(R.id.pointer_speed, R.id.pointer_speed_value, preferences::pointerSpeed, MIN_SPEED..MAX_SPEED)
-        bindPercent(R.id.acceleration, R.id.acceleration_value, preferences::acceleration, 0..MAX_ACCELERATION)
-        bindPercent(R.id.scroll_speed, R.id.scroll_speed_value, preferences::scrollSpeed, MIN_SPEED..MAX_SPEED)
+        bindPercent(R.id.pointer_speed, R.id.pointer_speed_value, preferences::pointerSpeed, SPEEDS)
+        bindPercent(R.id.acceleration, R.id.acceleration_value, preferences::acceleration, ACCELERATIONS)
+        bindPercent(R.id.scroll_speed, R.id.scroll_speed_value, preferences::scrollSpeed, SPEEDS)
+
+        bindChoice(R.id.size, preferences::compact, R.id.size_full to false, R.id.size_compact to true)
+        bindChoice(
+            R.id.position, preferences::keyboardOnRight, R.id.position_left to false, R.id.position_right to true,
+        )
+        bindPercent(R.id.keyboard_width, R.id.keyboard_width_value, preferences::keyboardWidth, WIDTHS)
         bindSwitch(R.id.shortcut_bar, preferences::shortcutBar)
+        bindChoice(R.id.theme, preferences::lightTheme, R.id.theme_dark to false, R.id.theme_light to true) {
+            recreate()
+        }
+        bindSwitch(R.id.haptics, preferences::haptics)
+        bindChoice(
+            R.id.dim, preferences::dimAfter,
+            R.id.dim_never to 0, R.id.dim_30s to 30, R.id.dim_1m to 60, R.id.dim_5m to 300,
+        )
         bindSwitch(R.id.auto_reconnect, preferences::autoReconnect)
     }
 
-    /** 25%刻みで選ぶ。 */
-    private fun bindPercent(id: Int, valueId: Int, property: KMutableProperty0<Int>, range: IntRange) {
+    /** [range] の刻みで選ぶ。 */
+    private fun bindPercent(id: Int, valueId: Int, property: KMutableProperty0<Int>, range: IntProgression) {
         val value = findViewById<TextView>(valueId)
         value.text = getString(R.string.percent, property.get())
         findViewById<SeekBar>(id).run {
-            min = range.first / PERCENT_STEP
-            max = range.last / PERCENT_STEP
-            progress = property.get() / PERCENT_STEP
+            min = range.first / range.step
+            max = range.last / range.step
+            progress = property.get() / range.step
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    property.set(progress * PERCENT_STEP)
+                    property.set(progress * range.step)
                     value.text = getString(R.string.percent, property.get())
                 }
 
@@ -65,10 +107,18 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun bindChoice(id: Int, checked: Int, onChange: (Int) -> Unit) {
+    private fun <T> bindChoice(
+        id: Int,
+        property: KMutableProperty0<T>,
+        vararg choices: Pair<Int, T>,
+        onChange: () -> Unit = {},
+    ) {
         findViewById<RadioGroup>(id).run {
-            check(checked)
-            setOnCheckedChangeListener { _, selected -> onChange(selected) }
+            choices.find { it.second == property.get() }?.let { check(it.first) }
+            setOnCheckedChangeListener { _, selected ->
+                property.set(choices.first { it.first == selected }.second)
+                onChange()
+            }
         }
     }
 
@@ -83,9 +133,8 @@ class SettingsActivity : Activity() {
     }
 
     private companion object {
-        const val PERCENT_STEP = 25
-        const val MIN_SPEED = 25
-        const val MAX_SPEED = 300
-        const val MAX_ACCELERATION = 200
+        val SPEEDS = 25..300 step 25
+        val ACCELERATIONS = 0..200 step 25
+        val WIDTHS = 50..80 step 5
     }
 }

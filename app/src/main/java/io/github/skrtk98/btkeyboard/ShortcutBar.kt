@@ -12,27 +12,36 @@ import android.view.View
 /** ショートカットのボタンを横に並べた帯。同時に押せるのは1つだけ。 */
 class ShortcutBar(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     /** 押したときはそのボタン、離したときは null を渡す。 */
-    var onChange: (Shortcut?) -> Unit = {}
+    var onChange: (Keys?) -> Unit = {}
 
-    private var pressed: Shortcut? = null
+    class Button(val label: String, val keys: Keys)
+
+    var buttons = emptyList<Button>()
+        set(value) {
+            releaseAll()
+            field = value
+            invalidate()
+        }
+
+    private var pressed: Button? = null
         set(value) {
             if (field == value) return
             field = value
-            onChange(value)
+            onChange(value?.keys)
             invalidate()
         }
 
     /** ボタンを押した指。 */
     private var pointer = 0
 
-    private val labels = Shortcut.entries.map { context.getString(it.label) }
+    private val colors = KeyColors(context)
     private val density = resources.displayMetrics.density
     private val gap = 2 * density
     private val radius = 6 * density
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = context.getColor(R.color.text)
+        color = colors.text
     }
 
     fun releaseAll() {
@@ -45,9 +54,10 @@ class ShortcutBar(context: Context, attrs: AttributeSet?) : View(context, attrs)
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                val index = (event.x / width * labels.size).toInt().coerceIn(labels.indices)
+                if (buttons.isEmpty()) return true
+                val index = (event.x / width * buttons.size).toInt().coerceIn(buttons.indices)
                 pointer = event.getPointerId(0)
-                pressed = Shortcut.entries[index]
+                pressed = buttons[index]
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             }
             // 別の指が残っていても、押した指を離したら解放する。
@@ -58,14 +68,14 @@ class ShortcutBar(context: Context, attrs: AttributeSet?) : View(context, attrs)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val cell = width / labels.size.toFloat()
-        labels.forEachIndexed { i, label ->
-            fill.color = if (pressed?.ordinal == i) KeyColors.PRESSED else KeyColors.NORMAL
+        val cell = width / buttons.size.toFloat()
+        buttons.forEachIndexed { i, button ->
+            fill.color = if (pressed === button) colors.pressed else colors.normal
             canvas.drawRoundRect(
                 i * cell + gap, gap, (i + 1) * cell - gap, height - gap, radius, radius, fill,
             )
-            text.setTextSizeToFit(label, 13 * density, cell - 4 * gap)
-            canvas.drawText(label, (i + 0.5f) * cell, height / 2f - (text.ascent() + text.descent()) / 2, text)
+            text.setTextSizeToFit(button.label, 13 * density, cell - 4 * gap)
+            canvas.drawText(button.label, (i + 0.5f) * cell, height / 2f - (text.ascent() + text.descent()) / 2, text)
         }
     }
 }

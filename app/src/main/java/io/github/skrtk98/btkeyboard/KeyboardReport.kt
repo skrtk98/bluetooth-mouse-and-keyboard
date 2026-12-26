@@ -12,6 +12,7 @@ object KeyboardReport {
 
     // 修飾キーのビット。
     const val CTRL = 0x01
+    const val SHIFT = 0x02
     const val ALT = 0x04
     const val GUI = 0x08
 

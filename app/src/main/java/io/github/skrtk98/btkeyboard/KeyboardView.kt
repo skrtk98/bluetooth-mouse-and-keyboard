@@ -42,13 +42,14 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val pointers = SparseArray<Press>()
     private var cells = emptyList<Cell>()
 
+    private val colors = KeyColors(context)
     private val density = resources.displayMetrics.density
     private val gap = 2 * density
     private val radius = 6 * density
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = context.getColor(R.color.text)
+        color = colors.text
     }
 
     /** 配列が変わるときは、固定した修飾キーも含めてすべて離す。 */
@@ -61,8 +62,8 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     /** 表示していなくても使える。null で離す。 */
-    fun setShortcut(shortcut: Shortcut?) {
-        if (shortcut != null) state.shortcutDown(shortcut.modifiers, shortcut.usage) else state.shortcutUp()
+    fun setShortcut(keys: Keys?) {
+        if (keys != null) state.shortcutDown(keys.modifiers, keys.usage) else state.shortcutUp()
         invalidate()
     }
 
@@ -155,11 +156,11 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val sticky = state.sticky(key.usage)
             val capsOn = key.usage == Usage.CAPS_LOCK && leds and KeyboardReport.LED_CAPS_LOCK != 0
             fill.color = when {
-                isTouched(cell.key) -> KeyColors.PRESSED
-                sticky == KeyboardState.Sticky.LOCKED || capsOn -> KeyColors.LOCKED
-                sticky == KeyboardState.Sticky.LATCHED -> KeyColors.LATCHED
-                key.label.length > 1 -> KeyColors.SPECIAL
-                else -> KeyColors.NORMAL
+                isTouched(cell.key) -> colors.pressed
+                sticky == KeyboardState.Sticky.LOCKED || capsOn -> colors.locked
+                sticky == KeyboardState.Sticky.LATCHED -> colors.latched
+                key.label.length > 1 -> colors.special
+                else -> colors.normal
             }
             canvas.drawPath(cell.path, fill)
 
