@@ -74,6 +74,9 @@ class SettingsActivity : SettingsScreen(R.layout.activity_settings) {
             R.id.position, preferences::keyboardOnRight, R.id.position_left to false, R.id.position_right to true,
         )
         bindPercent(R.id.keyboard_width, R.id.keyboard_width_value, preferences::keyboardWidth, WIDTHS)
+        findViewById<View>(R.id.edit_gamepad).setOnClickListener {
+            startActivity(Intent(this, GamepadEditActivity::class.java))
+        }
         bindSwitch(R.id.shortcut_bar, preferences::shortcutBar)
         bindChoice(R.id.theme, preferences::lightTheme, R.id.theme_dark to false, R.id.theme_light to true) {
             recreate()

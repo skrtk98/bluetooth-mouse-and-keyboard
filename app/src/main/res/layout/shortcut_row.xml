@@ -8,21 +8,21 @@
 
     <Button
         android:id="@+id/move_up"
-        style="@android:style/Widget.Material.Button.Borderless.Colored"
+        style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:text="@string/move_up" />
 
     <Button
         android:id="@+id/move_down"
-        style="@android:style/Widget.Material.Button.Borderless.Colored"
+        style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:text="@string/move_down" />
 
     <Button
         android:id="@+id/remove"
-        style="@android:style/Widget.Material.Button.Borderless.Colored"
+        style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:text="@string/remove" />

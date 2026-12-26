@@ -10,16 +10,19 @@ import android.util.SparseArray
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import kotlin.math.hypot
 
 /** ゲームパッドとジョイスティックの画面。[controller] に応じて部品を並べ替える。 */
 class ControllerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    private sealed class Control(val bounds: RectF)
+    /** [id] は、配置を保存するときの名前。 */
+    private sealed class Control(val bounds: RectF, val id: String)
     private class ButtonControl(bounds: RectF, val label: String, val mask: Int, val round: Boolean = false) :
-        Control(bounds)
-    private class HatControl(bounds: RectF) : Control(bounds)
+        Control(bounds, label)
+    private class HatControl(bounds: RectF) : Control(bounds, "HAT")
 
     /** 触れた位置を中心とするスティック。[axis] が横、次の軸が縦。 */
-    private class StickControl(bounds: RectF, val axis: Int, val label: String) : Control(bounds) {
+    private class StickControl(bounds: RectF, val axis: Int, val label: String) : Control(bounds, label) {
         var originX = bounds.centerX()
         var originY = bounds.centerY()
     }
@@ -27,7 +30,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
     /** [returns] なら、触れた位置を中心とし、指を離すと中央に戻る。 */
     private class SliderControl(
         bounds: RectF, val axis: Int, val label: String, val vertical: Boolean, val returns: Boolean,
-    ) : Control(bounds) {
+    ) : Control(bounds, label) {
         var origin = 0f
     }
 
@@ -43,6 +46,28 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         }
 
     var onReport: (ControllerReport) -> Unit = {}
+
+    /** ゲームパッドの部品のうち、標準の配置から変えたもの。 */
+    var placements = emptyMap<String, Placement>()
+        set(value) {
+            if (field == value) return
+            field = value
+            layOutControls()
+        }
+
+    /** 配置を編集する画面で設定する。部品を選んだときと、動かし終えたときに呼ぶ。設定中はPCに入力を送らない。 */
+    var onEdit: (() -> Unit)? = null
+
+    /** 編集のために選んでいる部品。 */
+    var selected: String? = null
+        private set
+    private var grabX = 0f
+    private var grabY = 0f
+    private var startX = 0f
+    private var startY = 0f
+    private var dragging = false
+    private var editPointer = 0
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private var controls = emptyList<Control>()
     private val pointers = SparseArray<Control>()
@@ -63,6 +88,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         strokeWidth = 2 * density
         color = colors.normal
     }
+    private val outline = Paint(ring).apply { color = colors.pressed }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         color = colors.text
@@ -133,6 +159,10 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
     private fun area(left: Float, top: Float, right: Float, bottom: Float) =
         RectF(left * width, top * height, right * width, bottom * height)
 
+    /**
+     * 後のものほど上に重なる。小さいボタンを上にし、透明な部分のある十字キーは、
+     * 下の部品が見えているのに触れない、ということがないように一番下にする。
+     */
     private fun gamepadControls(): List<Control> {
         val top = listOf(
             "L2" to ControllerReport.L2, "L1" to ControllerReport.L1, "L3" to ControllerReport.L3,
@@ -140,24 +170,41 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
             "R3" to ControllerReport.R3, "R1" to ControllerReport.R1, "R2" to ControllerReport.R2,
         )
         val buttons = top.mapIndexed { i, (label, mask) ->
-            ButtonControl(area(i / 9f, 0f, (i + 1) / 9f, TOP), label, mask)
+            ButtonControl(area(i / 9f, 0f, (i + 1) / 9f, TOP).placed(label), label, mask)
         }
         val face = area(0.72f, TOP, 1f, 1f)
         val size = minOf(face.width(), face.height()) / 3
         fun faceButton(label: String, mask: Int, dx: Int, dy: Int): ButtonControl {
             val x = face.centerX() + dx * size
             val y = face.centerY() + dy * size
-            return ButtonControl(RectF(x - size / 2, y - size / 2, x + size / 2, y + size / 2), label, mask, true)
+            val bounds = RectF(x - size / 2, y - size / 2, x + size / 2, y + size / 2)
+            return ButtonControl(bounds.placed(label), label, mask, true)
         }
-        return buttons + listOf(
-            StickControl(area(0f, TOP, 0.28f, 1f), 0, "L"),
-            HatControl(area(0.28f, TOP, 0.5f, 1f)),
-            StickControl(area(0.5f, TOP, 0.72f, 1f), 2, "R"),
+        return listOf(
+            HatControl(area(0.28f, TOP, 0.5f, 1f).placed("HAT", square = true)),
+            StickControl(area(0f, TOP, 0.28f, 1f).placed("L", square = true), 0, "L"),
+            StickControl(area(0.5f, TOP, 0.72f, 1f).placed("R", square = true), 2, "R"),
             faceButton("A", ControllerReport.A, 0, 1),
             faceButton("B", ControllerReport.B, 1, 0),
             faceButton("X", ControllerReport.X, -1, 0),
             faceButton("Y", ControllerReport.Y, 0, -1),
-        )
+        ) + buttons
+    }
+
+    /**
+     * 保存した配置があれば、標準の範囲をそこへ移す。
+     * [square] なら、見た目より縦長の余白を除いた正方形にして、画面の端まで動かせるようにする。
+     */
+    private fun RectF.placed(id: String, square: Boolean = false): RectF {
+        val placement = placements[id] ?: return this
+        val scale = placement.scale / 100f
+        val boxWidth = if (square) minOf(width(), height()) else width()
+        val boxHeight = if (square) boxWidth else height()
+        val w = this@ControllerView.width.toFloat()
+        val h = this@ControllerView.height.toFloat()
+        val (left, right) = GamepadLayout.span(placement.x * w / GamepadLayout.UNIT, boxWidth * scale, w)
+        val (top, bottom) = GamepadLayout.span(placement.y * h / GamepadLayout.UNIT, boxHeight * scale, h)
+        return RectF(left, top, right, bottom)
     }
 
     private fun joystickControls(): List<Control> {
@@ -182,6 +229,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
 
     @SuppressLint("ClickableViewAccessibility") // 押下と解放を別々に送るため、クリックとしては扱わない
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (onEdit != null) return edit(event)
         val index = event.actionIndex
         val id = event.getPointerId(index)
         when (event.actionMasked) {
@@ -198,8 +246,73 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         return true
     }
 
+    /** 最初に触れた指だけで、部品を選んで動かす。 */
+    private fun edit(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val control = controlAt(event.x, event.y)
+                selected = control?.id
+                if (control != null) {
+                    grabX = event.x - control.bounds.centerX()
+                    grabY = event.y - control.bounds.centerY()
+                }
+                editPointer = event.getPointerId(0)
+                startX = event.x
+                startY = event.y
+                dragging = false
+                onEdit?.invoke()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val index = event.findPointerIndex(editPointer)
+                if (index >= 0) {
+                    val x = event.getX(index)
+                    val y = event.getY(index)
+                    // 選ぶだけのつもりで触れたときに、位置がずれるのを防ぐ。
+                    if (hypot(x - startX, y - startY) > touchSlop) dragging = true
+                    if (dragging) drag(x - grabX, y - grabY)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onEdit?.invoke()
+        }
+        invalidate()
+        return true
+    }
+
+    private fun drag(x: Float, y: Float) {
+        val others = controls.filter { it.id != selected }
+        val snapDistance = SNAP_DP * density
+        place(
+            GamepadLayout.snap(x, others.map { it.bounds.centerX() }, snapDistance),
+            GamepadLayout.snap(y, others.map { it.bounds.centerY() }, snapDistance),
+            selectedScale,
+        )
+    }
+
+    val selectedScale get() = placements[selected]?.scale ?: 100
+
+    /** 選んでいる部品の大きさを変える。 */
+    fun resizeSelected(scale: Int) {
+        val bounds = controls.find { it.id == selected }?.bounds ?: return
+        place(bounds.centerX(), bounds.centerY(), scale)
+    }
+
+    private fun place(x: Float, y: Float, scale: Int) {
+        val id = selected ?: return
+        fun put(x: Float, y: Float) {
+            placements = placements +
+                (id to Placement(GamepadLayout.toUnit(x, width.toFloat()), GamepadLayout.toUnit(y, height.toFloat()), scale))
+        }
+        put(x, y)
+        // 画面の端で止まったときは、止まった位置を保存する。
+        val bounds = controls.first { it.id == id }.bounds
+        put(bounds.centerX(), bounds.centerY())
+    }
+
+    /** 重なっているときは、上に描かれているものを選ぶ。 */
+    private fun controlAt(x: Float, y: Float) = controls.lastOrNull { it.bounds.contains(x, y) }
+
     private fun down(id: Int, x: Float, y: Float) {
-        val control = controls.firstOrNull { it.bounds.contains(x, y) } ?: return
+        val control = controlAt(x, y) ?: return
         when (control) {
             is ButtonControl -> performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             // スティックなどは、先に触れた指だけで動かす。
@@ -268,6 +381,9 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
             is StickControl -> drawStick(canvas, control)
             is SliderControl -> drawSlider(canvas, control)
         }
+        controls.find { it.id == selected }?.bounds?.let {
+            canvas.drawRoundRect(it.left + gap, it.top + gap, it.right - gap, it.bottom - gap, radius, radius, outline)
+        }
     }
 
     private fun color(control: Control, normal: Int = colors.normal) =
@@ -281,7 +397,7 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         } else {
             drawArea(canvas, area)
         }
-        drawLabel(canvas, control.label, area.centerX(), area.centerY(), if (control.round) 20f else 14f)
+        drawLabel(canvas, control.label, area.centerX(), area.centerY(), if (control.round) 20f else 14f, area.width() - 4 * gap)
     }
 
     private fun drawHat(canvas: Canvas, control: HatControl) {
@@ -345,14 +461,17 @@ class ControllerView(context: Context, attrs: AttributeSet?) : View(context, att
         area.left + gap, area.top + gap, area.right - gap, area.bottom - gap, radius, radius, fill,
     )
 
-    private fun drawLabel(canvas: Canvas, label: String, x: Float, y: Float, sizeDp: Float) {
-        text.textSize = sizeDp * density
+    private fun drawLabel(
+        canvas: Canvas, label: String, x: Float, y: Float, sizeDp: Float, maxWidth: Float = Float.MAX_VALUE,
+    ) {
+        text.setTextSizeToFit(label, sizeDp * density, maxWidth)
         canvas.drawText(label, x, y - (text.ascent() + text.descent()) / 2, text)
     }
 
     private companion object {
         const val THROTTLE_AXIS = 3
         const val KEEP_AWAKE_MS = 40L
+        const val SNAP_DP = 5
 
         /** ゲームパッド上段のボタンの高さ。 */
         const val TOP = 0.2f

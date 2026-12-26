@@ -24,7 +24,7 @@ class Preferences(context: Context) {
     var onPcChanged: (() -> Unit)? = null
 
     // PCごとの設定
-    private var layoutName by text("layout", KeyLayout.JIS.name)
+    private var layoutName by text("layout", KeyLayout.JIS.name, perPc = true)
     var layout: KeyLayout
         get() = KeyLayout.entries.find { it.name == layoutName } ?: KeyLayout.JIS
         set(value) {
@@ -32,7 +32,7 @@ class Preferences(context: Context) {
         }
     var mac by flag("mac", perPc = true)
 
-    private var shortcutIds by text("shortcuts", Shortcut.format(Shortcut.DEFAULT))
+    private var shortcutIds by text("shortcuts", Shortcut.format(Shortcut.DEFAULT), perPc = true)
     var shortcuts: List<Shortcut>
         get() = Shortcut.parse(shortcutIds)
         set(value) {
@@ -65,6 +65,12 @@ class Preferences(context: Context) {
 
     /** 操作がないときに画面を暗くするまでの秒数。0 なら暗くしない。 */
     var dimAfter by number("dim_after", 0)
+    private var gamepadPlacements by text("gamepad_layout", "")
+    var gamepadLayout: Map<String, Placement>
+        get() = GamepadLayout.parse(gamepadPlacements)
+        set(value) {
+            gamepadPlacements = GamepadLayout.format(value)
+        }
     var autoReconnect by flag("auto_reconnect", default = true)
 
     /** 最後に表示した画面。設定画面には出さない。 */
@@ -99,8 +105,8 @@ class Preferences(context: Context) {
     private fun number(key: String, default: Int, perPc: Boolean = false) =
         stored(key, default, perPc, SharedPreferences::getInt, Editor::putInt)
 
-    private fun text(key: String, default: String) =
-        stored(key, default, true, { k, d -> getString(k, d) ?: d }, { k, v -> putString(k, v) })
+    private fun text(key: String, default: String, perPc: Boolean = false) =
+        stored(key, default, perPc, { k, d -> getString(k, d) ?: d }, { k, v -> putString(k, v) })
 
     @SuppressLint("CommitPrefEdits") // put は編集途中の値を返すだけで、setValue で保存する
     private fun <T> stored(

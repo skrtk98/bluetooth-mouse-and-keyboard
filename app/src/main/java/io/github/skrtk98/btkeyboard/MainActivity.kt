@@ -16,8 +16,6 @@ import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -323,6 +321,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         for (view in listOf(shortcuts, keyboard, trackpad, controller)) {
             view.isHapticFeedbackEnabled = preferences.haptics
         }
+        controller.placements = preferences.gamepadLayout
         keyboard.setWeight(preferences.keyboardWidth)
         trackpad.setWeight(100 - preferences.keyboardWidth)
         panes.bringChildToFront(if (preferences.keyboardOnRight) keyboard else trackpad)
@@ -372,22 +371,6 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     private fun View.show(visible: Boolean) {
         visibility = if (visible) View.VISIBLE else View.GONE
-    }
-
-    private fun hideSystemBars() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.run {
-                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                hide(WindowInsets.Type.systemBars())
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        }
     }
 
     private fun hasPermission() =

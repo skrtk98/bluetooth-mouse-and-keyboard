@@ -6,6 +6,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 
 /** 画面のテーマから取り出した、キーやボタンの色。 */
 class KeyColors(context: Context) {
@@ -36,3 +38,19 @@ fun View.excludeSystemGestures() {
 
 /** setContentView より前に呼ぶ。 */
 fun Activity.applyTheme(light: Boolean) = setTheme(if (light) R.style.AppTheme_Light else R.style.AppTheme)
+
+fun Activity.hideSystemBars() {
+    if (Build.VERSION.SDK_INT >= 30) {
+        window.setDecorFitsSystemWindows(false)
+        window.insetsController?.run {
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsets.Type.systemBars())
+        }
+    } else {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+}

@@ -14,7 +14,7 @@
 
         <Button
             android:id="@+id/back"
-            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            style="@style/TextButton"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:text="@string/back" />
@@ -257,6 +257,11 @@
                     android:id="@+id/keyboard_width_value"
                     style="@style/SettingValue" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/edit_gamepad"
+                style="@style/SettingLink"
+                android:text="@string/edit_gamepad" />
 
             <Switch
                 android:id="@+id/shortcut_bar"
