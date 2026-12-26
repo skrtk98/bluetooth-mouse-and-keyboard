@@ -7,7 +7,6 @@ import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -34,22 +33,15 @@ class MainActivity : Activity(), HidDevice.Listener {
         JOYSTICK(R.id.mode_joystick),
     }
 
-    private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    private val preferences by lazy { (application as App).preferences }
     private lateinit var adapter: BluetoothAdapter
     private lateinit var hid: HidDevice
 
     private var mode = Mode.KEYBOARD
-    private var layout = KeyLayout.JIS
-
-    /** キーボードだけを表示するときの大きさ。並べて表示するときは、常に60%配列を使う。 */
-    private var compact = false
 
     private lateinit var status: TextView
     private lateinit var action: Button
     private lateinit var pair: Button
-    private lateinit var layoutToggle: Button
-    private lateinit var sizeToggle: Button
-    private lateinit var swap: Button
     private lateinit var panes: ViewGroup
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
@@ -63,9 +55,6 @@ class MainActivity : Activity(), HidDevice.Listener {
         status = findViewById(R.id.status)
         action = findViewById(R.id.action)
         pair = findViewById(R.id.pair)
-        layoutToggle = findViewById(R.id.layout_toggle)
-        sizeToggle = findViewById(R.id.size_toggle)
-        swap = findViewById(R.id.swap)
         panes = findViewById(R.id.panes)
         keyboard = findViewById(R.id.keyboard)
         trackpad = findViewById(R.id.trackpad)
@@ -83,20 +72,11 @@ class MainActivity : Activity(), HidDevice.Listener {
             hid.sendMouse(report)
         }
         controller.onReport = hid::sendController
-        layout = KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS
-        compact = prefs.getBoolean(PREF_COMPACT, false)
-        layoutToggle.setOnClickListener {
-            layout = if (layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS
-            applyLayout()
+        findViewById<View>(R.id.settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
-        sizeToggle.setOnClickListener {
-            compact = !compact
-            applyLayout()
-        }
-        placeKeyboard(onRight = prefs.getBoolean(PREF_KEYBOARD_ON_RIGHT, false))
-        swap.setOnClickListener { placeKeyboard(onRight = panes.indexOfChild(keyboard) == 0) }
         for (mode in Mode.entries) findViewById<View>(mode.button).setOnClickListener { show(mode) }
-        show(Mode.entries.find { it.name == prefs.getString(PREF_MODE, null) } ?: Mode.KEYBOARD)
+        show(Mode.entries.find { it.name == preferences.mode } ?: Mode.KEYBOARD)
         action.setOnClickListener { onAction() }
         pair.setOnClickListener { startPairing() }
 
@@ -105,6 +85,7 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     override fun onStart() {
         super.onStart()
+        applySettings()
         hid.listener = this
         keyboard.leds = hid.leds
         startService()
@@ -250,19 +231,20 @@ class MainActivity : Activity(), HidDevice.Listener {
         pair.visibility = if (state == State.Ready) View.VISIBLE else View.GONE
     }
 
-    private fun applyLayout() {
-        keyboard.setLayout(layout, compact || mode == Mode.SPLIT)
-        layoutToggle.text = layout.name
-        sizeToggle.setText(if (compact) R.string.size_compact else R.string.size_full)
-        prefs.edit().putString(PREF_LAYOUT, layout.name).putBoolean(PREF_COMPACT, compact).apply()
+    /** 設定画面での変更を反映する。 */
+    private fun applySettings() {
+        applyLayout()
+        trackpad.options = TrackpadGestures.Options(
+            reverseScroll = preferences.reverseScroll,
+            edgeScroll = preferences.edgeScroll,
+            circularScroll = preferences.circularScroll,
+            reverseEdgeScroll = preferences.reverseEdgeScroll,
+        )
+        panes.bringChildToFront(if (preferences.keyboardOnRight) keyboard else trackpad)
     }
 
-    /** キーボードとトラックパッドを並べるときの左右を決める。 */
-    private fun placeKeyboard(onRight: Boolean) {
-        trackpad.releaseAll()
-        panes.bringChildToFront(if (onRight) keyboard else trackpad)
-        prefs.edit().putBoolean(PREF_KEYBOARD_ON_RIGHT, onRight).apply()
-    }
+    private fun applyLayout() =
+        keyboard.setLayout(preferences.layout, preferences.compact || mode == Mode.SPLIT)
 
     /**
      * 固定した修飾キーは、配列が変わらない限り切り替えても保つ。
@@ -275,9 +257,6 @@ class MainActivity : Activity(), HidDevice.Listener {
         val split = mode == Mode.SPLIT
         keyboard.show(split || mode == Mode.KEYBOARD)
         trackpad.show(split || mode == Mode.MOUSE)
-        layoutToggle.show(split || mode == Mode.KEYBOARD)
-        sizeToggle.show(mode == Mode.KEYBOARD)
-        swap.show(split)
         if (keyboard.visibility == View.VISIBLE) applyLayout()
         val shown = when (mode) {
             Mode.GAMEPAD -> Controller.GAMEPAD
@@ -293,7 +272,7 @@ class MainActivity : Activity(), HidDevice.Listener {
             controller.sendCurrent()
         }
         for (m in Mode.entries) findViewById<View>(m.button).isSelected = m == mode
-        prefs.edit().putString(PREF_MODE, mode.name).apply()
+        preferences.mode = mode.name
     }
 
     private fun View.show(visible: Boolean) {
@@ -327,10 +306,6 @@ class MainActivity : Activity(), HidDevice.Listener {
         bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
 
     private companion object {
-        const val PREF_LAYOUT = "layout"
-        const val PREF_COMPACT = "compact"
-        const val PREF_KEYBOARD_ON_RIGHT = "keyboard_on_right"
-        const val PREF_MODE = "mode"
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_DISCOVERABLE = 2
         const val SCAN_MODE_CHECK_DELAY_MS = 1000L

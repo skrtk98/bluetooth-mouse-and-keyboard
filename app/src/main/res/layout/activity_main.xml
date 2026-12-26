@@ -49,29 +49,11 @@
             android:text="@string/mode_joystick" />
 
         <Button
-            android:id="@+id/layout_toggle"
+            android:id="@+id/settings"
             style="@android:style/Widget.Material.Button.Borderless.Colored"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:minWidth="48dp"
-            android:paddingHorizontal="8dp" />
-
-        <Button
-            android:id="@+id/size_toggle"
-            style="@android:style/Widget.Material.Button.Borderless.Colored"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:minWidth="48dp"
-            android:paddingHorizontal="8dp" />
-
-        <Button
-            android:id="@+id/swap"
-            style="@android:style/Widget.Material.Button.Borderless.Colored"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:minWidth="48dp"
-            android:paddingHorizontal="8dp"
-            android:text="@string/swap" />
+            android:text="@string/settings" />
 
         <Button
             android:id="@+id/pair"

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp">
+
+        <Button
+            android:id="@+id/back"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="@string/back" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/settings"
+            android:textColor="@color/text"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                style="@style/SettingHeading"
+                android:text="@string/mode_keyboard" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/setting_layout" />
+
+                <RadioGroup
+                    android:id="@+id/layout"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/layout_jis"
+                        style="@style/SettingChoice"
+                        android:text="@string/layout_jis" />
+
+                    <RadioButton
+                        android:id="@+id/layout_us"
+                        style="@style/SettingChoice"
+                        android:text="@string/layout_us" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/setting_layout_note" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/setting_size" />
+
+                <RadioGroup
+                    android:id="@+id/size"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/size_full"
+                        style="@style/SettingChoice"
+                        android:text="@string/size_full" />
+
+                    <RadioButton
+                        android:id="@+id/size_compact"
+                        style="@style/SettingChoice"
+                        android:text="@string/size_compact" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/setting_position" />
+
+                <RadioGroup
+                    android:id="@+id/position"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/position_left"
+                        style="@style/SettingChoice"
+                        android:text="@string/position_left" />
+
+                    <RadioButton
+                        android:id="@+id/position_right"
+                        style="@style/SettingChoice"
+                        android:text="@string/position_right" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingHeading"
+                android:text="@string/setting_trackpad" />
+
+            <Switch
+                android:id="@+id/reverse_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/reverse_scroll" />
+
+            <Switch
+                android:id="@+id/edge_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/edge_scroll" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/edge_scroll_note" />
+
+            <Switch
+                android:id="@+id/circular_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/circular_scroll" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/circular_scroll_note" />
+
+            <Switch
+                android:id="@+id/reverse_edge_scroll"
+                style="@style/SettingSwitch"
+                android:text="@string/reverse_edge_scroll" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

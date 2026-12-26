@@ -7,7 +7,25 @@
     <string name="mode_keyboard">キーボード</string>
     <string name="mode_mouse">マウス</string>
     <string name="mode_split">両方</string>
-    <string name="swap">左右入替</string>
+    <string name="settings">設定</string>
+    <string name="back">戻る</string>
+    <string name="setting_layout">配列</string>
+    <string name="setting_layout_note">PC側のキーボード配列の設定に合わせてください。</string>
+    <string name="layout_jis" translatable="false">JIS</string>
+    <string name="layout_us" translatable="false">US</string>
+    <string name="setting_size">大きさ（「両方」では常に60%）</string>
+    <string name="setting_position">「両方」でのキーボードの位置</string>
+    <string name="position_left">左</string>
+    <string name="position_right">右</string>
+    <string name="setting_trackpad">トラックパッド</string>
+    <string name="reverse_scroll">2本指スクロールの上下を逆にする</string>
+    <string name="edge_scroll">端スクロール</string>
+    <string name="edge_scroll_note">左右の端をなぞると上下に、上下の端をなぞると左右にスクロールします。</string>
+    <string name="circular_scroll">回転スクロール</string>
+    <string name="circular_scroll_note">端から円を描き始めると、描いている間スクロールし続けます。右回りで下、左回りで上に進みます。端スクロールも有効なときは、端をなぞり始めた向きのまま進みます。</string>
+    <string name="reverse_edge_scroll">端スクロールと回転スクロールの上下を逆にする</string>
+    <string name="edge_scroll_hint">端をなぞる: スクロール</string>
+    <string name="circular_scroll_hint">端から円を描く: 連続スクロール</string>
     <string name="mode_gamepad">ゲームパッド</string>
     <string name="mode_joystick">スティック</string>
     <string name="throttle">スロットル</string>

@@ -59,12 +59,31 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         },
     )
 
+    var options
+        get() = gestures.options
+        set(value) {
+            releaseAll()
+            gestures.options = value
+            hints = buildList {
+                addAll(resources.getStringArray(R.array.trackpad_hints))
+                if (value.edgeScroll) add(context.getString(R.string.edge_scroll_hint))
+                if (value.circularScroll) add(context.getString(R.string.circular_scroll_hint))
+            }
+            invalidate()
+        }
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         color = context.getColor(R.color.text)
     }
-    private val hints = resources.getStringArray(R.array.trackpad_hints)
+    private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = density
+        color = context.getColor(R.color.text)
+        alpha = 0x40
+    }
+    private var hints = emptyList<String>()
     private val leftLabel = context.getString(R.string.left_button)
     private val middleLabel = context.getString(R.string.middle_button)
     private val rightLabel = context.getString(R.string.right_button)
@@ -78,6 +97,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     private fun sendButtons() {
+        gestures.buttonHeld = buttonPointers.size() > 0
         var buttons = gestureButtons
         for (i in 0 until buttonPointers.size()) buttons = buttons or buttonPointers.valueAt(i)
         if (buttons == sentButtons) return
@@ -92,6 +112,8 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         left.set(0f, top, (w - middleWidth) / 2, h.toFloat())
         middle.set(left.right, top, left.right + middleWidth, h.toFloat())
         right.set(middle.right, top, w.toFloat(), h.toFloat())
+        gestures.width = pad.width() / density
+        gestures.height = pad.height() / density
         excludeSystemGestures()
     }
 
@@ -139,6 +161,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     override fun onDraw(canvas: Canvas) {
         drawArea(canvas, pad, KeyColors.SPECIAL)
+        if (options.edgeScroll || options.circularScroll) drawEdge(canvas)
         drawArea(canvas, left, buttonColor(MouseReport.LEFT))
         drawArea(canvas, middle, buttonColor(MouseReport.MIDDLE))
         drawArea(canvas, right, buttonColor(MouseReport.RIGHT))
@@ -154,6 +177,14 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         val lineHeight = 22 * density
         val first = pad.textBaseline() - (hints.size - 1) * lineHeight / 2
         hints.forEachIndexed { i, hint -> canvas.drawText(hint, pad.centerX(), first + i * lineHeight, text) }
+    }
+
+    /** スクロールになる端の範囲を示す。 */
+    private fun drawEdge(canvas: Canvas) {
+        val edge = TrackpadGestures.EDGE_WIDTH * density
+        canvas.drawRoundRect(
+            pad.left + edge, pad.top + edge, pad.right - edge, pad.bottom - edge, radius, radius, outline,
+        )
     }
 
     private fun drawArea(canvas: Canvas, area: RectF, color: Int) {
