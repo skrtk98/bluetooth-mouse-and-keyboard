@@ -5,6 +5,8 @@ package io.github.skrtk98.btkeyboard
  *
  * Shift / Ctrl / Alt は、押している間だけ有効になるほか、単独でタップすると
  * 次の1キーに効き(LATCHED)、続けてもう一度タップすると固定される(LOCKED)。
+ * Fn も同じように扱うが、レポートには含めず、操作しても送信しない。送信すると、
+ * 押している途中のキーから、使い切ったラッチの修飾キーが外れてしまう。
  */
 class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     enum class Sticky { OFF, LATCHED, LOCKED }
@@ -16,6 +18,8 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
 
     /** 押している間に通常キーと組み合わせて使われた修飾キー。離してもラッチしない。 */
     private var usedInChord = 0
+
+    val fnActive get() = (held or latched or locked) and bit(Usage.FN) != 0
 
     fun isPressed(usage: Int): Boolean =
         if (isModifier(usage)) held and bit(usage) != 0 else usage in keys
@@ -32,7 +36,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         if (isModifier(usage)) {
             held = held or bit(usage)
             usedInChord = usedInChord and bit(usage).inv()
-            emit()
+            if (usage != Usage.FN) emit()
         } else {
             keys += usage
             usedInChord = usedInChord or held
@@ -51,7 +55,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         } else {
             keys -= usage
         }
-        emit()
+        if (usage != Usage.FN) emit()
     }
 
     /** すべてのキーを離し、ラッチと固定も解除する。 */
@@ -77,6 +81,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
 
     private fun emit() {
         val report = ByteArray(KeyboardReport.SIZE)
+        // 下位8ビットが修飾キー。その上の Fn のビットはここで落ちる。
         report[0] = (held or latched or locked).toByte()
         if (keys.size > KeyboardReport.MAX_KEYS) {
             report.fill(KeyboardReport.ERROR_ROLL_OVER.toByte(), fromIndex = 2)
@@ -91,9 +96,10 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         private val STICKY = setOf(
             Usage.LEFT_CTRL, Usage.LEFT_SHIFT, Usage.LEFT_ALT,
             Usage.RIGHT_CTRL, Usage.RIGHT_SHIFT, Usage.RIGHT_ALT,
+            Usage.FN,
         )
 
-        fun isModifier(usage: Int) = usage in Usage.LEFT_CTRL..Usage.RIGHT_GUI
+        fun isModifier(usage: Int) = usage in Usage.LEFT_CTRL..Usage.FN
         private fun bit(usage: Int) = 1 shl (usage - Usage.LEFT_CTRL)
     }
 }

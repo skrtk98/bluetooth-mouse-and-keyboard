@@ -66,23 +66,76 @@ class KeyboardStateTest {
         assertEquals(report(0), reports.last())
         assertEquals(KeyboardState.Sticky.OFF, state.sticky(shift))
     }
+
+    @Test fun fnIsStickyButNeverSent() {
+        tap(Usage.FN)
+        assertEquals(KeyboardState.Sticky.LATCHED, state.sticky(Usage.FN))
+        assertEquals(true, state.fnActive)
+        tap(a)
+        assertEquals(false, state.fnActive)
+        assertEquals(listOf(report(0, a), report(0)), reports)
+    }
+
+    @Test fun fnCombinesWithRealModifiers() {
+        tap(shift); tap(Usage.FN)
+        reports.clear()
+        tap(a)
+        assertEquals(listOf(report(2, a), report(0)), reports)
+    }
+
+    @Test fun releasingFnKeepsLatchedModifierOnHeldKey() {
+        state.down(Usage.FN); tap(shift); state.down(a)
+        reports.clear()
+        state.up(Usage.FN)
+        assertEquals(emptyList<List<Int>>(), reports)
+    }
 }
 
 class KeyLayoutTest {
+    private val variants = KeyLayout.entries.flatMap { listOf(it to it.full, it to it.compact) }
+
     @Test fun everyRowHasTheSameWidth() {
-        for (layout in KeyLayout.entries) for ((i, row) in layout.rows.withIndex()) {
-            assertEquals("$layout row $i", KeyLayout.ROW_WIDTH, row.map { it.width }.sum(), 0.001f)
+        for ((layout, rows) in variants) {
+            val expected = if (rows === layout.full) 16f else 15f
+            for ((i, row) in rows.withIndex()) {
+                assertEquals("$layout row $i", expected, row.map { it.width }.sum(), 0.001f)
+            }
         }
     }
 
     @Test fun usagesFitTheDescriptor() {
-        for (key in KeyLayout.entries.flatMap { it.rows }.flatten()) {
+        for (key in variants.flatMap { it.second }.flatten()) {
             assert(key.usage in Usage.A..0xDD || KeyboardState.isModifier(key.usage)) { key.label }
         }
     }
 
+    @Test fun joinedKeysAlignWithTheKeyAbove() {
+        for ((layout, rows) in variants) for ((i, row) in rows.withIndex()) {
+            for ((k, key) in row.withIndex()) if (key.joinsAbove) {
+                val above = rows[i - 1].indexOfFirst { it.usage == key.usage }
+                fun right(keys: List<Key>, index: Int) = keys.take(index + 1).map { it.width }.sum()
+                assertEquals("$layout", right(rows[i - 1], above), right(row, k), 0.001f)
+            }
+        }
+    }
+
+    @Test fun eachUsageAppearsOnce() {
+        for ((layout, rows) in variants) {
+            val usages = rows.flatten().filterNot { it.joinsAbove }.map { it.usage }
+            assertEquals("$layout", usages.distinct(), usages)
+        }
+    }
+
+    @Test fun compactLayoutReachesEveryKeyOfTheFullLayout() {
+        for (layout in KeyLayout.entries) {
+            val direct = layout.compact.flatten().map { it.usage }
+            val reachable = direct + direct.mapNotNull { layout.fnKey(it)?.usage }
+            assertEquals("$layout", emptySet<Int>(), layout.full.flatten().map { it.usage }.toSet() - reachable.toSet())
+        }
+    }
+
     @Test fun lettersAndDigitsFollowTheHidTable() {
-        val keys = KeyLayout.JIS.rows.flatten().associate { it.label to it.usage }
+        val keys = KeyLayout.JIS.full.flatten().associate { it.label to it.usage }
         assertArrayEquals(
             intArrayOf(0x04, 0x1D, 0x1E, 0x26, 0x27),
             listOf("A", "Z", "1", "9", "0").map { keys.getValue(it) }.toIntArray(),

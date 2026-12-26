@@ -48,7 +48,16 @@
             style="@android:style/Widget.Material.Button.Borderless.Colored"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:minWidth="56dp" />
+            android:minWidth="48dp"
+            android:paddingHorizontal="8dp" />
+
+        <Button
+            android:id="@+id/size_toggle"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingHorizontal="8dp" />
 
         <Button
             android:id="@+id/pair"

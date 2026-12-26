@@ -17,56 +17,38 @@ object Usage {
     const val RIGHT_SHIFT = 0xE5
     const val RIGHT_ALT = 0xE6
     const val RIGHT_GUI = 0xE7
+
+    /** アプリ内だけで使う値。修飾キーの続きの番号だが、PCには送らない。 */
+    const val FN = 0xE8
 }
 
-/** [width] は通常キーを1とした幅。[shifted] は Shift 併用時の刻印。 */
-class Key(val label: String, val usage: Int, val width: Float = 1f, val shifted: String? = null)
+/**
+ * [width] は通常キーを1とした幅。[shifted] は Shift 併用時の刻印。
+ * [joinsAbove] のキーは、上の行にある同じ Usage のキーとつなげて1つのキーにする。
+ */
+class Key(
+    val label: String,
+    val usage: Int,
+    val width: Float = 1f,
+    val shifted: String? = null,
+    val joinsAbove: Boolean = false,
+)
 
 /**
  * 刻印と HID Usage の対応。入力される文字はPC側の配列設定で決まるため、
- * PCの設定と同じ配列を選ぶ必要がある。どの行も幅の合計は [ROW_WIDTH]。
+ * PCの設定と同じ配列を選ぶ必要がある。1つの配列の中では、どの行も幅の合計が等しい。
+ *
+ * [full] はファンクションキーと矢印キーを含む75%配列。[compact] はそれらを省いた60%配列で、
+ * 省いたキーは Fn と組み合わせて入力する。
  */
-enum class KeyLayout(val rows: List<List<Key>>) {
+enum class KeyLayout(val full: List<List<Key>>, val compact: List<List<Key>>) {
     JIS(
-        listOf(
+        full = listOf(
             functionRow(),
-            listOf(Key("半/全", 0x35)) +
-                digits("!\"#$%&'()", zeroShifted = null) +
-                listOf(
-                    Key("-", 0x2D, shifted = "="),
-                    Key("^", 0x2E, shifted = "~"),
-                    Key("¥", 0x89, shifted = "|"),
-                    Key("BS", Usage.BACKSPACE),
-                    Key("Home", 0x4A),
-                ),
-            listOf(Key("Tab", Usage.TAB, 1.5f)) +
-                letters("QWERTYUIOP") +
-                listOf(
-                    Key("@", 0x2F, shifted = "`"),
-                    Key("[", 0x30, shifted = "{"),
-                    Key("Enter", Usage.ENTER, 1.5f),
-                    Key("PgUp", 0x4B),
-                ),
-            listOf(Key("Caps", Usage.CAPS_LOCK, 1.75f)) +
-                letters("ASDFGHJKL") +
-                listOf(
-                    Key(";", 0x33, shifted = "+"),
-                    Key(":", 0x34, shifted = "*"),
-                    Key("]", 0x32, shifted = "}"),
-                    Key("Enter", Usage.ENTER, 1.25f),
-                    Key("PgDn", 0x4E),
-                ),
-            listOf(Key("Shift", Usage.LEFT_SHIFT, 2f)) +
-                letters("ZXCVBNM") +
-                listOf(
-                    Key(",", 0x36, shifted = "<"),
-                    Key(".", 0x37, shifted = ">"),
-                    Key("/", 0x38, shifted = "?"),
-                    Key("\\", 0x87, shifted = "_"),
-                    Key("Shift", Usage.RIGHT_SHIFT),
-                    Key("↑", 0x52),
-                    Key("End", 0x4D),
-                ),
+            listOf(Key("半/全", 0x35)) + jisDigits() + Key("Home", 0x4A),
+            jisUpper() + Key("PgUp", 0x4B),
+            jisHome() + Key("PgDn", 0x4E),
+            jisLower() + listOf(Key("Shift", Usage.RIGHT_SHIFT), Key("↑", 0x52), Key("End", 0x4D)),
             listOf(
                 Key("Ctrl", Usage.LEFT_CTRL, 1.25f),
                 Key("Win", Usage.LEFT_GUI),
@@ -77,46 +59,39 @@ enum class KeyLayout(val rows: List<List<Key>>) {
                 Key("かな", 0x88, 1.25f),
                 Key("Alt", Usage.RIGHT_ALT),
                 Key("Ctrl", Usage.RIGHT_CTRL),
-            ) + bottomArrows(),
+                Key("←", 0x50),
+                Key("↓", 0x51),
+                Key("→", 0x4F),
+            ),
+        ),
+        compact = listOf(
+            listOf(Key("Esc", Usage.ESC)) + jisDigits(),
+            jisUpper(),
+            jisHome(),
+            jisLower() + Key("Shift", Usage.RIGHT_SHIFT, 2f),
+            listOf(
+                Key("Ctrl", Usage.LEFT_CTRL, 1.25f),
+                Key("半/全", 0x35, 1.25f),
+                Key("Win", Usage.LEFT_GUI),
+                Key("Alt", Usage.LEFT_ALT),
+                Key("無変換", 0x8B, 1.25f),
+                Key("", Usage.SPACE, 3.75f),
+                Key("変換", 0x8A, 1.25f),
+                Key("かな", 0x88, 1.25f),
+                Key("Alt", Usage.RIGHT_ALT),
+                Key("Fn", Usage.FN),
+                Key("Ctrl", Usage.RIGHT_CTRL),
+            ),
         ),
     ),
     US(
-        listOf(
+        full = listOf(
             functionRow(),
-            listOf(Key("`", 0x35, shifted = "~")) +
-                digits("!@#$%^&*(", zeroShifted = ")") +
-                listOf(
-                    Key("-", 0x2D, shifted = "_"),
-                    Key("=", 0x2E, shifted = "+"),
-                    Key("BS", Usage.BACKSPACE, 2f),
-                    Key("Home", 0x4A),
-                ),
-            listOf(Key("Tab", Usage.TAB, 1.5f)) +
-                letters("QWERTYUIOP") +
-                listOf(
-                    Key("[", 0x2F, shifted = "{"),
-                    Key("]", 0x30, shifted = "}"),
-                    Key("\\", 0x31, 1.5f, shifted = "|"),
-                    Key("PgUp", 0x4B),
-                ),
-            listOf(Key("Caps", Usage.CAPS_LOCK, 1.75f)) +
-                letters("ASDFGHJKL") +
-                listOf(
-                    Key(";", 0x33, shifted = ":"),
-                    Key("'", 0x34, shifted = "\""),
-                    Key("Enter", Usage.ENTER, 2.25f),
-                    Key("PgDn", 0x4E),
-                ),
-            listOf(Key("Shift", Usage.LEFT_SHIFT, 2.25f)) +
-                letters("ZXCVBNM") +
-                listOf(
-                    Key(",", 0x36, shifted = "<"),
-                    Key(".", 0x37, shifted = ">"),
-                    Key("/", 0x38, shifted = "?"),
-                    Key("Shift", Usage.RIGHT_SHIFT, 1.75f),
-                    Key("↑", 0x52),
-                    Key("End", 0x4D),
-                ),
+            listOf(Key("`", 0x35, shifted = "~")) + usDigits() + Key("Home", 0x4A),
+            usUpper() + Key("PgUp", 0x4B),
+            usHome() + Key("PgDn", 0x4E),
+            usLower() +
+                listOf(Key("Shift", Usage.RIGHT_SHIFT, 1.75f), Key("↑", 0x52), Key("End", 0x4D)),
             listOf(
                 Key("Ctrl", Usage.LEFT_CTRL, 1.25f),
                 Key("Win", Usage.LEFT_GUI, 1.25f),
@@ -125,14 +100,123 @@ enum class KeyLayout(val rows: List<List<Key>>) {
                 Key("Alt", Usage.RIGHT_ALT),
                 Key("Menu", 0x65),
                 Key("Ctrl", Usage.RIGHT_CTRL),
-            ) + bottomArrows(),
+                Key("←", 0x50),
+                Key("↓", 0x51),
+                Key("→", 0x4F),
+            ),
+        ),
+        compact = listOf(
+            listOf(Key("Esc", Usage.ESC)) + usDigits(),
+            usUpper(),
+            usHome(),
+            usLower() + Key("Shift", Usage.RIGHT_SHIFT, 2.75f),
+            listOf(
+                Key("Ctrl", Usage.LEFT_CTRL, 1.25f),
+                Key("Win", Usage.LEFT_GUI, 1.25f),
+                Key("Alt", Usage.LEFT_ALT, 1.25f),
+                Key("", Usage.SPACE, 6.25f),
+                Key("Alt", Usage.RIGHT_ALT, 1.25f),
+                Key("Menu", 0x65, 1.25f),
+                Key("Fn", Usage.FN, 1.25f),
+                Key("Ctrl", Usage.RIGHT_CTRL, 1.25f),
+            ),
         ),
     );
 
-    companion object {
-        const val ROW_WIDTH = 16f
+    fun rows(compact: Boolean) = if (compact) this.compact else full
+
+    /** Fn と組み合わせたときのキー。割り当てがなければ null。 */
+    fun fnKey(usage: Int): Key? =
+        if (this == US && usage == Usage.ESC) US_GRAVE else FN_KEYS[usage]
+
+    private companion object {
+        /** JIS では独立した半/全キーにあたる。 */
+        val US_GRAVE = Key("`", 0x35, shifted = "~")
+
+        val FN_KEYS: Map<Int, Key> =
+            // 1〜0、-、^ (US は =) の Usage は 0x1E〜0x27、0x2D、0x2E。
+            ((0x1E..0x27) + listOf(0x2D, 0x2E))
+                .mapIndexed { i, usage -> usage to Key("F${i + 1}", Usage.F1 + i) }.toMap() +
+                mapOf(
+                    Usage.BACKSPACE to Key("Del", 0x4C),
+                    letter('I') to Key("↑", 0x52),
+                    letter('J') to Key("←", 0x50),
+                    letter('K') to Key("↓", 0x51),
+                    letter('L') to Key("→", 0x4F),
+                    letter('U') to Key("Home", 0x4A),
+                    letter('O') to Key("End", 0x4D),
+                    letter('Y') to Key("PgUp", 0x4B),
+                    letter('H') to Key("PgDn", 0x4E),
+                    letter('N') to Key("Ins", 0x49),
+                    letter('P') to Key("PrtSc", 0x46),
+                )
     }
 }
+
+private fun jisDigits() = digits("!\"#$%&'()", zeroShifted = null) +
+    listOf(
+        Key("-", 0x2D, shifted = "="),
+        Key("^", 0x2E, shifted = "~"),
+        Key("¥", 0x89, shifted = "|"),
+        Key("BS", Usage.BACKSPACE),
+    )
+
+private fun jisUpper() = listOf(Key("Tab", Usage.TAB, 1.5f)) +
+    letters("QWERTYUIOP") +
+    listOf(
+        Key("@", 0x2F, shifted = "`"),
+        Key("[", 0x30, shifted = "{"),
+        Key("Enter", Usage.ENTER, 1.5f),
+    )
+
+private fun jisHome() = listOf(Key("Caps", Usage.CAPS_LOCK, 1.75f)) +
+    letters("ASDFGHJKL") +
+    listOf(
+        Key(";", 0x33, shifted = "+"),
+        Key(":", 0x34, shifted = "*"),
+        Key("]", 0x32, shifted = "}"),
+        Key("Enter", Usage.ENTER, 1.25f, joinsAbove = true),
+    )
+
+private fun jisLower() = listOf(Key("Shift", Usage.LEFT_SHIFT, 2f)) +
+    letters("ZXCVBNM") +
+    listOf(
+        Key(",", 0x36, shifted = "<"),
+        Key(".", 0x37, shifted = ">"),
+        Key("/", 0x38, shifted = "?"),
+        Key("\\", 0x87, shifted = "_"),
+    )
+
+private fun usDigits() = digits("!@#$%^&*(", zeroShifted = ")") +
+    listOf(
+        Key("-", 0x2D, shifted = "_"),
+        Key("=", 0x2E, shifted = "+"),
+        Key("BS", Usage.BACKSPACE, 2f),
+    )
+
+private fun usUpper() = listOf(Key("Tab", Usage.TAB, 1.5f)) +
+    letters("QWERTYUIOP") +
+    listOf(
+        Key("[", 0x2F, shifted = "{"),
+        Key("]", 0x30, shifted = "}"),
+        Key("\\", 0x31, 1.5f, shifted = "|"),
+    )
+
+private fun usHome() = listOf(Key("Caps", Usage.CAPS_LOCK, 1.75f)) +
+    letters("ASDFGHJKL") +
+    listOf(
+        Key(";", 0x33, shifted = ":"),
+        Key("'", 0x34, shifted = "\""),
+        Key("Enter", Usage.ENTER, 2.25f),
+    )
+
+private fun usLower() = listOf(Key("Shift", Usage.LEFT_SHIFT, 2.25f)) +
+    letters("ZXCVBNM") +
+    listOf(
+        Key(",", 0x36, shifted = "<"),
+        Key(".", 0x37, shifted = ">"),
+        Key("/", 0x38, shifted = "?"),
+    )
 
 private fun functionRow() = listOf(Key("Esc", Usage.ESC)) +
     (1..12).map { Key("F$it", Usage.F1 + it - 1) } +
@@ -143,6 +227,6 @@ private fun digits(shifted: String, zeroShifted: String?) =
     (1..9).map { Key("$it", 0x1E + it - 1, shifted = shifted[it - 1].toString()) } +
         Key("0", 0x27, shifted = zeroShifted)
 
-private fun letters(chars: String) = chars.map { Key(it.toString(), Usage.A + (it - 'A')) }
+private fun letters(chars: String) = chars.map { Key(it.toString(), letter(it)) }
 
-private fun bottomArrows() = listOf(Key("←", 0x50), Key("↓", 0x51), Key("→", 0x4F))
+private fun letter(char: Char) = Usage.A + (char - 'A')

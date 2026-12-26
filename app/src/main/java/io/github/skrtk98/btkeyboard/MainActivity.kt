@@ -40,6 +40,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var action: Button
     private lateinit var pair: Button
     private lateinit var layoutToggle: Button
+    private lateinit var sizeToggle: Button
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
     private lateinit var controller: ControllerView
@@ -53,6 +54,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         action = findViewById(R.id.action)
         pair = findViewById(R.id.pair)
         layoutToggle = findViewById(R.id.layout_toggle)
+        sizeToggle = findViewById(R.id.size_toggle)
         keyboard = findViewById(R.id.keyboard)
         trackpad = findViewById(R.id.trackpad)
         controller = findViewById(R.id.controller)
@@ -63,10 +65,14 @@ class MainActivity : Activity(), HidDevice.Listener {
         keyboard.onReport = hid::sendKeyboard
         trackpad.onReport = hid::sendMouse
         controller.onReport = hid::sendController
-        applyLayout(KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS)
+        applyLayout(
+            KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS,
+            prefs.getBoolean(PREF_COMPACT, false),
+        )
         layoutToggle.setOnClickListener {
-            applyLayout(if (keyboard.layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS)
+            applyLayout(if (keyboard.layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS, keyboard.compact)
         }
+        sizeToggle.setOnClickListener { applyLayout(keyboard.layout, !keyboard.compact) }
         for (mode in Mode.entries) findViewById<View>(mode.button).setOnClickListener { show(mode) }
         show(Mode.entries.find { it.name == prefs.getString(PREF_MODE, null) } ?: Mode.KEYBOARD)
         action.setOnClickListener { onAction() }
@@ -222,10 +228,11 @@ class MainActivity : Activity(), HidDevice.Listener {
         pair.visibility = if (state == State.Ready) View.VISIBLE else View.GONE
     }
 
-    private fun applyLayout(layout: KeyLayout) {
-        keyboard.layout = layout
+    private fun applyLayout(layout: KeyLayout, compact: Boolean) {
+        keyboard.setLayout(layout, compact)
         layoutToggle.text = layout.name
-        prefs.edit().putString(PREF_LAYOUT, layout.name).apply()
+        sizeToggle.setText(if (compact) R.string.size_compact else R.string.size_full)
+        prefs.edit().putString(PREF_LAYOUT, layout.name).putBoolean(PREF_COMPACT, compact).apply()
     }
 
     /** 固定した修飾キーは切り替えても保つ。Ctrl を固定してクリックする、といった操作ができる。 */
@@ -234,6 +241,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         controller.releaseAll()
         keyboard.visibility = if (mode == Mode.KEYBOARD) View.VISIBLE else View.GONE
         layoutToggle.visibility = keyboard.visibility
+        sizeToggle.visibility = keyboard.visibility
         trackpad.visibility = if (mode == Mode.MOUSE) View.VISIBLE else View.GONE
         val shown = when (mode) {
             Mode.GAMEPAD -> Controller.GAMEPAD
@@ -279,6 +287,7 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     private companion object {
         const val PREF_LAYOUT = "layout"
+        const val PREF_COMPACT = "compact"
         const val PREF_MODE = "mode"
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_DISCOVERABLE = 2

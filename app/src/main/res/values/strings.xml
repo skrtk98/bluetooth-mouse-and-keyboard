@@ -21,6 +21,8 @@
         <item>タップ: 左クリック / 2本指タップ: 右クリック</item>
         <item>タップ直後にもう一度触れて動かす: ドラッグ</item>
     </string-array>
+    <string name="size_full" translatable="false">75%</string>
+    <string name="size_compact" translatable="false">60%</string>
     <string name="keyboard_description">PC用キーボード</string>
 
     <string name="status_no_permission">Bluetoothの権限がありません</string>
