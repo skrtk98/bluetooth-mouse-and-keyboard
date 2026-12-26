@@ -22,7 +22,7 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     /** 指を置いたときに決まる。押している間に Fn が切り替わっても、同じ Usage を離すため。 */
-    private class Press(val cell: Cell, val usage: Int)
+    private class Press(val key: Key, val usage: Int)
 
     var layout = KeyLayout.JIS
         private set
@@ -51,12 +51,17 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
         color = context.getColor(R.color.text)
     }
 
+    /** 配列が変わるときは、固定した修飾キーも含めてすべて離す。 */
     fun setLayout(layout: KeyLayout, compact: Boolean) {
+        if (layout == this.layout && compact == this.compact) return
         this.layout = layout
         this.compact = compact
         releaseAll()
         layOutCells()
     }
+
+    /** 修飾キーを押したままクリックやスクロールをしたとき、離した後に修飾キーを残さない。 */
+    fun onMouseUsed() = state.onMouseUsed()
 
     fun releaseAll() {
         pointers.clear()
@@ -106,8 +111,8 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     private fun fnKey(key: Key) = if (state.fnActive) layout.fnKey(key.usage) else null
 
-    private fun isTouched(cell: Cell) =
-        (0 until pointers.size()).any { pointers.valueAt(it).cell === cell }
+    private fun isTouched(key: Key) =
+        (0 until pointers.size()).any { pointers.valueAt(it).key === key }
 
     @SuppressLint("ClickableViewAccessibility") // 押下と解放を別々に送るため、クリックとしては扱わない
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -120,8 +125,8 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
                 val usage = (fnKey(cell.key) ?: cell.key).usage
                 // 既に別の指で押しているキーは、先に押した指だけが解放できる。
                 // Fn が切り替わると同じキーでも Usage が変わるため、両方を調べる。
-                if (!isTouched(cell) && !state.isPressed(usage)) {
-                    pointers.put(event.getPointerId(index), Press(cell, usage))
+                if (!isTouched(cell.key) && !state.isPressed(usage)) {
+                    pointers.put(event.getPointerId(index), Press(cell.key, usage))
                     state.down(usage)
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
@@ -144,7 +149,7 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val sticky = state.sticky(key.usage)
             val capsOn = key.usage == Usage.CAPS_LOCK && leds and KeyboardReport.LED_CAPS_LOCK != 0
             fill.color = when {
-                isTouched(cell) -> KeyColors.PRESSED
+                isTouched(cell.key) -> KeyColors.PRESSED
                 sticky == KeyboardState.Sticky.LOCKED || capsOn -> KeyColors.LOCKED
                 sticky == KeyboardState.Sticky.LATCHED -> KeyColors.LATCHED
                 key.label.length > 1 -> KeyColors.SPECIAL
@@ -157,17 +162,18 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val cx = (maxOf(cell.bounds.left, lower.left) + cell.bounds.right) / 2
             val cy = (cell.bounds.top + lower.bottom) / 2
             val height = cell.bounds.height()
+            val maxWidth = minOf(cell.bounds.width(), lower.width()) - 3 * gap
             if (key.shifted != null) {
-                drawLabel(canvas, key.shifted, cx, cy - height * 0.22f, 13f)
-                drawLabel(canvas, key.label, cx, cy + height * 0.18f, 17f)
+                drawLabel(canvas, key.shifted, cx, cy - height * 0.22f, 13f, maxWidth)
+                drawLabel(canvas, key.label, cx, cy + height * 0.18f, 17f, maxWidth)
             } else {
-                drawLabel(canvas, key.label, cx, cy, if (key.label.length > 1) 12f else 18f)
+                drawLabel(canvas, key.label, cx, cy, if (key.label.length > 1) 12f else 18f, maxWidth)
             }
         }
     }
 
-    private fun drawLabel(canvas: Canvas, label: String, x: Float, y: Float, sizeDp: Float) {
-        text.textSize = sizeDp * density
+    private fun drawLabel(canvas: Canvas, label: String, x: Float, y: Float, sizeDp: Float, maxWidth: Float) {
+        text.setTextSizeToFit(label, sizeDp * density, maxWidth)
         canvas.drawText(label, x, y - (text.ascent() + text.descent()) / 2, text)
     }
 }

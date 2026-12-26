@@ -88,8 +88,9 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         val top = h - BUTTON_HEIGHT_DP * density
         pad.set(0f, 0f, w.toFloat(), top)
-        left.set(0f, top, w * 0.4f, h.toFloat())
-        middle.set(left.right, top, w * 0.6f, h.toFloat())
+        val middleWidth = maxOf(w * 0.2f, MIN_MIDDLE_WIDTH_DP * density)
+        left.set(0f, top, (w - middleWidth) / 2, h.toFloat())
+        middle.set(left.right, top, left.right + middleWidth, h.toFloat())
         right.set(middle.right, top, w.toFloat(), h.toFloat())
         excludeSystemGestures()
     }
@@ -149,6 +150,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         canvas.drawText(rightLabel, right.centerX(), right.textBaseline(), text)
 
         text.alpha = 0x70
+        text.setTextSizeToFit(hints.maxBy(text::measureText), text.textSize, pad.width() - 8 * gap)
         val lineHeight = 22 * density
         val first = pad.textBaseline() - (hints.size - 1) * lineHeight / 2
         hints.forEachIndexed { i, hint -> canvas.drawText(hint, pad.centerX(), first + i * lineHeight, text) }
@@ -168,5 +170,6 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     private companion object {
         const val BUTTON_HEIGHT_DP = 64
+        const val MIN_MIDDLE_WIDTH_DP = 80
     }
 }

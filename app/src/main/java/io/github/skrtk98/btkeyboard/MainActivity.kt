@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -28,6 +29,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     private enum class Mode(val button: Int) {
         KEYBOARD(R.id.mode_keyboard),
         MOUSE(R.id.mode_mouse),
+        SPLIT(R.id.mode_split),
         GAMEPAD(R.id.mode_gamepad),
         JOYSTICK(R.id.mode_joystick),
     }
@@ -36,11 +38,19 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var adapter: BluetoothAdapter
     private lateinit var hid: HidDevice
 
+    private var mode = Mode.KEYBOARD
+    private var layout = KeyLayout.JIS
+
+    /** キーボードだけを表示するときの大きさ。並べて表示するときは、常に60%配列を使う。 */
+    private var compact = false
+
     private lateinit var status: TextView
     private lateinit var action: Button
     private lateinit var pair: Button
     private lateinit var layoutToggle: Button
     private lateinit var sizeToggle: Button
+    private lateinit var swap: Button
+    private lateinit var panes: ViewGroup
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
     private lateinit var controller: ControllerView
@@ -55,6 +65,8 @@ class MainActivity : Activity(), HidDevice.Listener {
         pair = findViewById(R.id.pair)
         layoutToggle = findViewById(R.id.layout_toggle)
         sizeToggle = findViewById(R.id.size_toggle)
+        swap = findViewById(R.id.swap)
+        panes = findViewById(R.id.panes)
         keyboard = findViewById(R.id.keyboard)
         trackpad = findViewById(R.id.trackpad)
         controller = findViewById(R.id.controller)
@@ -63,16 +75,26 @@ class MainActivity : Activity(), HidDevice.Listener {
         hid = (application as App).hid
 
         keyboard.onReport = hid::sendKeyboard
-        trackpad.onReport = hid::sendMouse
-        controller.onReport = hid::sendController
-        applyLayout(
-            KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS,
-            prefs.getBoolean(PREF_COMPACT, false),
-        )
-        layoutToggle.setOnClickListener {
-            applyLayout(if (keyboard.layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS, keyboard.compact)
+        trackpad.onReport = { report ->
+            // ボタンを押さずにポインターを動かしただけなら、修飾キーと組み合わせたとはみなさない。
+            // 移動のないレポートは、ボタンを押した・離した、またはスクロールしたことを示す。
+            val onlyMoved = report.buttons == 0 && (report.dx != 0 || report.dy != 0)
+            if (!onlyMoved) keyboard.onMouseUsed()
+            hid.sendMouse(report)
         }
-        sizeToggle.setOnClickListener { applyLayout(keyboard.layout, !keyboard.compact) }
+        controller.onReport = hid::sendController
+        layout = KeyLayout.entries.find { it.name == prefs.getString(PREF_LAYOUT, null) } ?: KeyLayout.JIS
+        compact = prefs.getBoolean(PREF_COMPACT, false)
+        layoutToggle.setOnClickListener {
+            layout = if (layout == KeyLayout.JIS) KeyLayout.US else KeyLayout.JIS
+            applyLayout()
+        }
+        sizeToggle.setOnClickListener {
+            compact = !compact
+            applyLayout()
+        }
+        placeKeyboard(onRight = prefs.getBoolean(PREF_KEYBOARD_ON_RIGHT, false))
+        swap.setOnClickListener { placeKeyboard(onRight = panes.indexOfChild(keyboard) == 0) }
         for (mode in Mode.entries) findViewById<View>(mode.button).setOnClickListener { show(mode) }
         show(Mode.entries.find { it.name == prefs.getString(PREF_MODE, null) } ?: Mode.KEYBOARD)
         action.setOnClickListener { onAction() }
@@ -228,27 +250,42 @@ class MainActivity : Activity(), HidDevice.Listener {
         pair.visibility = if (state == State.Ready) View.VISIBLE else View.GONE
     }
 
-    private fun applyLayout(layout: KeyLayout, compact: Boolean) {
-        keyboard.setLayout(layout, compact)
+    private fun applyLayout() {
+        keyboard.setLayout(layout, compact || mode == Mode.SPLIT)
         layoutToggle.text = layout.name
         sizeToggle.setText(if (compact) R.string.size_compact else R.string.size_full)
         prefs.edit().putString(PREF_LAYOUT, layout.name).putBoolean(PREF_COMPACT, compact).apply()
     }
 
-    /** 固定した修飾キーは切り替えても保つ。Ctrl を固定してクリックする、といった操作ができる。 */
+    /** キーボードとトラックパッドを並べるときの左右を決める。 */
+    private fun placeKeyboard(onRight: Boolean) {
+        trackpad.releaseAll()
+        panes.bringChildToFront(if (onRight) keyboard else trackpad)
+        prefs.edit().putBoolean(PREF_KEYBOARD_ON_RIGHT, onRight).apply()
+    }
+
+    /**
+     * 固定した修飾キーは、配列が変わらない限り切り替えても保つ。
+     * Ctrl を固定してからマウスの画面でクリックする、といった操作ができる。
+     */
     private fun show(mode: Mode) {
+        this.mode = mode
         trackpad.releaseAll()
         controller.releaseAll()
-        keyboard.visibility = if (mode == Mode.KEYBOARD) View.VISIBLE else View.GONE
-        layoutToggle.visibility = keyboard.visibility
-        sizeToggle.visibility = keyboard.visibility
-        trackpad.visibility = if (mode == Mode.MOUSE) View.VISIBLE else View.GONE
+        val split = mode == Mode.SPLIT
+        keyboard.show(split || mode == Mode.KEYBOARD)
+        trackpad.show(split || mode == Mode.MOUSE)
+        layoutToggle.show(split || mode == Mode.KEYBOARD)
+        sizeToggle.show(mode == Mode.KEYBOARD)
+        swap.show(split)
+        if (keyboard.visibility == View.VISIBLE) applyLayout()
         val shown = when (mode) {
             Mode.GAMEPAD -> Controller.GAMEPAD
             Mode.JOYSTICK -> Controller.JOYSTICK
             else -> null
         }
-        controller.visibility = if (shown != null) View.VISIBLE else View.GONE
+        controller.show(shown != null)
+        panes.show(shown == null)
         if (shown != null) {
             controller.controller = shown
             controller.contentDescription =
@@ -257,6 +294,10 @@ class MainActivity : Activity(), HidDevice.Listener {
         }
         for (m in Mode.entries) findViewById<View>(m.button).isSelected = m == mode
         prefs.edit().putString(PREF_MODE, mode.name).apply()
+    }
+
+    private fun View.show(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun hideSystemBars() {
@@ -288,6 +329,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     private companion object {
         const val PREF_LAYOUT = "layout"
         const val PREF_COMPACT = "compact"
+        const val PREF_KEYBOARD_ON_RIGHT = "keyboard_on_right"
         const val PREF_MODE = "mode"
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_DISCOVERABLE = 2

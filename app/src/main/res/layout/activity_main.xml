@@ -34,6 +34,11 @@
             android:text="@string/mode_mouse" />
 
         <Button
+            android:id="@+id/mode_split"
+            style="@style/ModeButton"
+            android:text="@string/mode_split" />
+
+        <Button
             android:id="@+id/mode_gamepad"
             style="@style/ModeButton"
             android:text="@string/mode_gamepad" />
@@ -60,6 +65,15 @@
             android:paddingHorizontal="8dp" />
 
         <Button
+            android:id="@+id/swap"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingHorizontal="8dp"
+            android:text="@string/swap" />
+
+        <Button
             android:id="@+id/pair"
             style="@android:style/Widget.Material.Button.Borderless.Colored"
             android:layout_width="wrap_content"
@@ -74,20 +88,29 @@
             android:text="@string/connect" />
     </LinearLayout>
 
-    <io.github.skrtk98.btkeyboard.KeyboardView
-        android:id="@+id/keyboard"
+    <LinearLayout
+        android:id="@+id/panes"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:contentDescription="@string/keyboard_description" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-    <io.github.skrtk98.btkeyboard.TrackpadView
-        android:id="@+id/trackpad"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:contentDescription="@string/trackpad_description"
-        android:visibility="gone" />
+        <io.github.skrtk98.btkeyboard.KeyboardView
+            android:id="@+id/keyboard"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:contentDescription="@string/keyboard_description" />
+
+        <io.github.skrtk98.btkeyboard.TrackpadView
+            android:id="@+id/trackpad"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/trackpad_description"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <io.github.skrtk98.btkeyboard.ControllerView
         android:id="@+id/controller"

@@ -16,7 +16,7 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     private var latched = 0
     private var locked = 0
 
-    /** 押している間に通常キーと組み合わせて使われた修飾キー。離してもラッチしない。 */
+    /** 押している間に通常キーやマウスと組み合わせて使われた修飾キー。離してもラッチしない。 */
     private var usedInChord = 0
 
     val fnActive get() = (held or latched or locked) and bit(Usage.FN) != 0
@@ -56,6 +56,11 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
             keys -= usage
         }
         if (usage != Usage.FN) emit()
+    }
+
+    /** 押している修飾キーがマウス操作と組み合わせて使われたことを記録する。 */
+    fun onMouseUsed() {
+        usedInChord = usedInChord or held
     }
 
     /** すべてのキーを離し、ラッチと固定も解除する。 */

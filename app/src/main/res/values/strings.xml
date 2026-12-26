@@ -6,6 +6,8 @@
     <string name="pair">ペアリング</string>
     <string name="mode_keyboard">キーボード</string>
     <string name="mode_mouse">マウス</string>
+    <string name="mode_split">両方</string>
+    <string name="swap">左右入替</string>
     <string name="mode_gamepad">ゲームパッド</string>
     <string name="mode_joystick">スティック</string>
     <string name="throttle">スロットル</string>

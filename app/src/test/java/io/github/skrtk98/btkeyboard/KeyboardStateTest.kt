@@ -30,6 +30,13 @@ class KeyboardStateTest {
         assertEquals(listOf(report(2), report(2, a), report(2), report(0)), reports)
     }
 
+    @Test fun heldModifierIsNotLatchedAfterMouseUse() {
+        state.down(shift); state.onMouseUsed(); state.up(shift)
+        assertEquals(listOf(report(2), report(0)), reports)
+        tap(shift)
+        assertEquals(KeyboardState.Sticky.LATCHED, state.sticky(shift))
+    }
+
     @Test fun tappedModifierAppliesToNextKeyOnly() {
         tap(shift)
         reports.clear()
