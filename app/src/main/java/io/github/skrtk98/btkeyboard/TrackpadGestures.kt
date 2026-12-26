@@ -27,6 +27,10 @@ class TrackpadGestures(private val output: Output, private val timer: Timer) {
         val edgeScroll: Boolean = false,
         val circularScroll: Boolean = false,
         val reverseEdgeScroll: Boolean = false,
+        // 標準を1とした倍率。
+        val pointerSpeed: Float = 1f,
+        val acceleration: Float = 1f,
+        val scrollSpeed: Float = 1f,
     )
 
     class Point(val id: Int, val x: Float, val y: Float)
@@ -191,7 +195,8 @@ class TrackpadGestures(private val output: Output, private val timer: Timer) {
     /** ゆっくり動かすと細かく、速く動かすと大きく動く。 */
     private fun movePointer(dx: Float, dy: Float, elapsed: Long) {
         val speed = hypot(dx, dy) / elapsed
-        val gain = BASE_GAIN * (1 + (speed * ACCELERATION).coerceAtMost(MAX_ACCELERATION))
+        val boost = (speed * ACCELERATION).coerceAtMost(MAX_ACCELERATION) * options.acceleration
+        val gain = BASE_GAIN * options.pointerSpeed * (1 + boost)
         restX += dx * gain
         restY += dy * gain
         val x = restX.toInt()
@@ -219,8 +224,8 @@ class TrackpadGestures(private val output: Output, private val timer: Timer) {
 
     /** [wheel] は上、[pan] は右が正。 */
     private fun addScroll(wheel: Float, pan: Float) {
-        restWheel += wheel
-        restPan += pan
+        restWheel += wheel * options.scrollSpeed
+        restPan += pan * options.scrollSpeed
         val wheel = restWheel.toInt()
         val pan = restPan.toInt()
         if (wheel == 0 && pan == 0) return

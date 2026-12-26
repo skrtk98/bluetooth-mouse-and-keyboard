@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 
 /**
@@ -19,6 +20,7 @@ import android.util.Log
 class HidDevice(
     private val context: Context,
     private val adapter: BluetoothAdapter,
+    private val autoReconnect: () -> Boolean,
 ) {
     interface Listener {
         fun onStateChanged(state: State)
@@ -33,6 +35,9 @@ class HidDevice(
         data object RegisterFailed : State
         data object Ready : State
         data class Connecting(val device: BluetoothDevice) : State
+
+        /** 切れた接続を自動でつなぎ直している。接続を試している間と、次に試すまでの間の両方を含む。 */
+        data class Reconnecting(val device: BluetoothDevice) : State
         data class Connected(val device: BluetoothDevice) : State
     }
 
@@ -63,17 +68,27 @@ class HidDevice(
 
     /** 直近の状態。ホストからの GET_REPORT に応答するために保持する。 */
     private var lastKeyboard = ByteArray(KeyboardReport.SIZE)
+    private var lastConsumer = 0
     private var lastButtons = 0
     private val lastController = Controller.entries.associateWith { ControllerReport(it) }.toMutableMap()
 
     private sealed interface Pending
     private class KeyboardPending(val report: ByteArray) : Pending
+    private class ConsumerPending(val usage: Int) : Pending
     private class MousePending(val report: MouseReport) : Pending
     private class ControllerPending(val report: ControllerReport) : Pending
 
     private val queue = ArrayDeque<Pending>()
     private var retries = 0
     private val flush = Runnable { flushQueue() }
+
+    /** 自動でつなぎ直す相手。ユーザーが切断したり、別のPCを選んだりしたら null にする。 */
+    private var reconnectTarget: BluetoothDevice? = null
+    private val backoff = ReconnectBackoff()
+    private val reconnectAttempt = Runnable { tryReconnect() }
+
+    /** ユーザーの操作で切断している。 */
+    private var disconnecting = false
 
     /** 開始ごとに作り直し、停止前の要求に対する遅れた応答を無視する。 */
     private inner class ProxyListener : BluetoothProfile.ServiceListener {
@@ -91,6 +106,7 @@ class HidDevice(
             hid = null
             session = null
             clearQueue()
+            forgetReconnect()
             state = State.Registering
         }
     }
@@ -106,6 +122,7 @@ class HidDevice(
                 reconnect()
             } else {
                 clearQueue()
+                forgetReconnect()
                 state = State.RegisterFailed
             }
         }
@@ -115,10 +132,13 @@ class HidDevice(
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     clearQueue()
+                    forgetReconnect()
+                    disconnecting = false
                     state = State.Connected(device)
                     prefs.edit().putString(PREF_LAST_DEVICE, device.address).apply()
                 }
-                BluetoothProfile.STATE_CONNECTING -> state = State.Connecting(device)
+                BluetoothProfile.STATE_CONNECTING ->
+                    if (state !is State.Reconnecting) state = State.Connecting(device)
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     val current = state
                     if (current is State.Connecting && current.device == device) {
@@ -126,7 +146,15 @@ class HidDevice(
                         listener?.onConnectFailed()
                     } else if (current is State.Connected && current.device == device) {
                         clearQueue()
-                        state = State.Ready
+                        if (!disconnecting && autoReconnect()) {
+                            backoff.start(SystemClock.elapsedRealtime())
+                            reconnectTarget = device
+                            scheduleReconnect(device)
+                        } else {
+                            state = State.Ready
+                        }
+                    } else if (current is State.Reconnecting && current.device == device) {
+                        scheduleReconnect(device)
                     }
                 }
             }
@@ -137,6 +165,7 @@ class HidDevice(
             val report = when {
                 type != BluetoothHidDevice.REPORT_TYPE_INPUT -> null
                 id.toInt() == KeyboardReport.ID -> lastKeyboard
+                id.toInt() == ConsumerReport.ID -> ConsumerReport.toBytes(lastConsumer)
                 id.toInt() == MouseReport.ID -> MouseReport(lastButtons).toBytes()
                 else -> lastController.values.find { it.controller.id == id.toInt() }?.toBytes()
             }
@@ -176,6 +205,7 @@ class HidDevice(
         proxyListener = null
         session = null
         clearQueue()
+        forgetReconnect()
         hid?.let {
             it.unregisterApp()
             adapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, it)
@@ -203,12 +233,67 @@ class HidDevice(
     /** 前回接続したPCがペアリング済みのままなら、つなぎ直す。 */
     private fun reconnect() {
         val address = prefs.getString(PREF_LAST_DEVICE, null) ?: return
-        adapter.bondedDevices.find { it.address == address }?.let(::connect)
+        val device = adapter.bondedDevices.find { it.address == address } ?: return
+        if (autoReconnect()) startReconnecting(device) else connect(device)
+    }
+
+    private fun startReconnecting(device: BluetoothDevice) {
+        backoff.start(SystemClock.elapsedRealtime())
+        reconnectTarget = device
+        state = State.Reconnecting(device)
+        tryReconnect()
+    }
+
+    private fun tryReconnect() {
+        val device = (state as? State.Reconnecting)?.device ?: return
+        handler.removeCallbacks(reconnectAttempt)
+        if (!autoReconnect() || device.bondState != BluetoothDevice.BOND_BONDED) return stopReconnecting()
+        if (hid?.connect(device) == true) {
+            Log.i(TAG, "reconnecting")
+            // 失敗しても通知されないことがあるので、時間を置いて次を予約しておく。
+            scheduleReconnect(device, ATTEMPT_TIMEOUT_MS)
+        } else {
+            scheduleReconnect(device)
+        }
+    }
+
+    /** [wait] は、今の試行の結果を待つ時間。 */
+    private fun scheduleReconnect(device: BluetoothDevice, wait: Long = 0) {
+        handler.removeCallbacks(reconnectAttempt)
+        val delay = backoff.nextDelay(SystemClock.elapsedRealtime())
+        if (delay == null) {
+            // reconnectTarget は残し、次に画面を開いたときに再開する。
+            state = State.Ready
+        } else {
+            state = State.Reconnecting(device)
+            handler.postDelayed(reconnectAttempt, wait + delay)
+        }
+    }
+
+    private fun forgetReconnect() {
+        reconnectTarget = null
+        handler.removeCallbacks(reconnectAttempt)
+    }
+
+    /** ペアリングを始めるときなど、自動の再接続をやめる。試行中の接続も取り消す。 */
+    fun stopReconnecting() {
+        forgetReconnect()
+        val device = (state as? State.Reconnecting)?.device ?: return
+        state = State.Ready
+        hid?.disconnect(device)
+    }
+
+    /** 画面を開いたときに呼ぶ。再接続の途中か、時間切れでやめた後なら、すぐに試し直す。 */
+    fun resumeReconnecting() {
+        val device = reconnectTarget ?: return
+        if (!autoReconnect()) return stopReconnecting()
+        if (state == State.Ready || state is State.Reconnecting) startReconnecting(device)
     }
 
     fun connect(device: BluetoothDevice) {
         val hid = hid ?: return
         if (state != State.Ready) return
+        forgetReconnect()
         state = State.Connecting(device)
         if (!hid.connect(device)) {
             state = State.Ready
@@ -220,8 +305,10 @@ class HidDevice(
         val device = when (val s = state) {
             is State.Connected -> s.device
             is State.Connecting -> s.device
+            is State.Reconnecting -> return stopReconnecting()
             else -> return
         }
+        disconnecting = state is State.Connected
         // 自分で切るときは「接続できませんでした」を出さない。
         if (state is State.Connecting) state = State.Ready
         hid?.disconnect(device)
@@ -230,6 +317,12 @@ class HidDevice(
     fun sendKeyboard(report: ByteArray) {
         lastKeyboard = report
         enqueue(KeyboardPending(report))
+    }
+
+    /** [usage] のキーを押す。0 なら離す。 */
+    fun sendConsumer(usage: Int) {
+        lastConsumer = usage
+        enqueue(ConsumerPending(usage))
     }
 
     fun sendMouse(report: MouseReport) {
@@ -254,6 +347,7 @@ class HidDevice(
 
     private fun BluetoothHidDevice.send(device: BluetoothDevice, pending: Pending) = when (pending) {
         is KeyboardPending -> sendReport(device, KeyboardReport.ID, pending.report)
+        is ConsumerPending -> sendReport(device, ConsumerReport.ID, ConsumerReport.toBytes(pending.usage))
         is MousePending -> sendReport(device, MouseReport.ID, pending.report.toBytes())
         is ControllerPending -> sendReport(device, pending.report.controller.id, pending.report.toBytes())
     }
@@ -291,5 +385,6 @@ class HidDevice(
         const val TAG = "HidDevice"
         const val RETRY_DELAY_MS = 10L
         const val MAX_RETRIES = 100
+        const val ATTEMPT_TIMEOUT_MS = 8_000L
     }
 }

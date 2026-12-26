@@ -19,6 +19,10 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     /** 押している間に通常キーやマウスと組み合わせて使われた修飾キー。離してもラッチしない。 */
     private var usedInChord = 0
 
+    /** ショートカットのボタンで押しているキー。0 は押していない。 */
+    private var shortcutModifiers = 0
+    private var shortcutKey = 0
+
     val fnActive get() = (held or latched or locked) and bit(Usage.FN) != 0
 
     fun isPressed(usage: Int): Boolean =
@@ -58,6 +62,27 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         if (usage != Usage.FN) emit()
     }
 
+    /**
+     * [modifiers] と [usage] を同時に押す。ラッチや固定した修飾キーは、混ざると別の操作になるため、
+     * 離すまで外しておく。実際のキーボードと同じく、修飾キーを先に押し、後に離す。
+     */
+    fun shortcutDown(modifiers: Int, usage: Int) {
+        shortcutUp()
+        usedInChord = usedInChord or held
+        shortcutModifiers = modifiers
+        emit()
+        shortcutKey = usage
+        emit()
+    }
+
+    fun shortcutUp() {
+        if (shortcutKey == 0) return
+        shortcutKey = 0
+        emit()
+        shortcutModifiers = 0
+        emit()
+    }
+
     /** 押している修飾キーがマウス操作と組み合わせて使われたことを記録する。 */
     fun onMouseUsed() {
         usedInChord = usedInChord or held
@@ -70,6 +95,8 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
         latched = 0
         locked = 0
         usedInChord = 0
+        shortcutModifiers = 0
+        shortcutKey = 0
         emit()
     }
 
@@ -87,11 +114,13 @@ class KeyboardState(private val onReport: (ByteArray) -> Unit) {
     private fun emit() {
         val report = ByteArray(KeyboardReport.SIZE)
         // 下位8ビットが修飾キー。その上の Fn のビットはここで落ちる。
-        report[0] = (held or latched or locked).toByte()
-        if (keys.size > KeyboardReport.MAX_KEYS) {
+        val sticky = if (shortcutModifiers == 0) latched or locked else shortcutModifiers
+        report[0] = (held or sticky).toByte()
+        val pressed = if (shortcutKey == 0) keys else keys + shortcutKey
+        if (pressed.size > KeyboardReport.MAX_KEYS) {
             report.fill(KeyboardReport.ERROR_ROLL_OVER.toByte(), fromIndex = 2)
         } else {
-            keys.forEachIndexed { i, usage -> report[2 + i] = usage.toByte() }
+            pressed.forEachIndexed { i, usage -> report[2 + i] = usage.toByte() }
         }
         onReport(report)
     }

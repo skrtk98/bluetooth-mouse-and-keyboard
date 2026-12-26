@@ -12,12 +12,13 @@ import kotlin.math.sin
 
 class TrackpadGesturesTest {
     private val log = mutableListOf<String>()
+    private var moved = 0
     private var pending: (() -> Unit)? = null
     private var time = 0L
 
     private val gestures = TrackpadGestures(
         object : TrackpadGestures.Output {
-            override fun move(dx: Int, dy: Int) { log += "move ${Integer.signum(dx)} ${Integer.signum(dy)}" }
+            override fun move(dx: Int, dy: Int) { moved += dx; log += "move ${Integer.signum(dx)} ${Integer.signum(dy)}" }
             override fun scroll(wheel: Int, pan: Int) { log += "scroll $wheel $pan" }
             override fun button(button: Int, pressed: Boolean) { log += (if (pressed) "press " else "release ") + button }
         },
@@ -95,6 +96,35 @@ class TrackpadGesturesTest {
         assertNull(pending)
         down(0); up(0); down(0); gestures.cancel()
         assertEquals("release 1", log.last())
+    }
+
+    private fun swipe(options: TrackpadGestures.Options, step: Float): Int {
+        gestures.options = options
+        moved = 0
+        down(0)
+        for (i in 1..11) move(Point(0, i * step, 0f))
+        up(0)
+        return moved
+    }
+
+    @Test fun pointerSpeedScalesMovement() {
+        val normal = swipe(TrackpadGestures.Options(), 10f)
+        assertEquals(normal * 2, swipe(TrackpadGestures.Options(pointerSpeed = 2f), 10f))
+    }
+
+    @Test fun withoutAccelerationMovementIsProportional() {
+        val options = TrackpadGestures.Options(acceleration = 0f)
+        assertEquals(200, swipe(options, 10f))
+        assertEquals(400, swipe(options, 20f))
+        assertTrue(swipe(TrackpadGestures.Options(), 20f) > 400)
+    }
+
+    @Test fun scrollSpeedScalesTheWheel() {
+        gestures.options = TrackpadGestures.Options(scrollSpeed = 2f)
+        down(0); down(1)
+        move(Point(0, 0f, 8f), Point(1, 0f, 8f)); log.clear()
+        move(Point(0, 0f, 28f), Point(1, 0f, 28f))
+        assertEquals(listOf("scroll 2 0"), log)
     }
 
     // 端スクロールと回転スクロール。パッドは 400 x 300 dp。

@@ -34,6 +34,7 @@ class ControllerReportTest {
             i += 1 + d[i] % 4
         }
         val lengths = mapOf(KeyboardReport.ID to KeyboardReport.SIZE, MouseReport.ID to MouseReport(0).toBytes().size) +
+            (ConsumerReport.ID to ConsumerReport.toBytes(0).size) +
             Controller.entries.associate { it.id to ControllerReport(it).toBytes().size }
         assertEquals(lengths.mapValues { it.value * 8 }, bits)
     }

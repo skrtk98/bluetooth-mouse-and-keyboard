@@ -60,6 +60,12 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
         layOutCells()
     }
 
+    /** 表示していなくても使える。null で離す。 */
+    fun setShortcut(shortcut: Shortcut?) {
+        if (shortcut != null) state.shortcutDown(shortcut.modifiers, shortcut.usage) else state.shortcutUp()
+        invalidate()
+    }
+
     /** 修飾キーを押したままクリックやスクロールをしたとき、離した後に修飾キーを残さない。 */
     fun onMouseUsed() = state.onMouseUsed()
 

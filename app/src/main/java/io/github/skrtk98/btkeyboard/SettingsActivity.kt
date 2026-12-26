@@ -4,7 +4,9 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.widget.Switch
+import android.widget.TextView
 import kotlin.reflect.KMutableProperty0
 
 /** 変更はすぐに保存され、[MainActivity] に戻ったときに反映される。 */
@@ -34,6 +36,33 @@ class SettingsActivity : Activity() {
         bindSwitch(R.id.circular_scroll, preferences::circularScroll, ::updateReverseEdge)
         bindSwitch(R.id.reverse_edge_scroll, preferences::reverseEdgeScroll)
         updateReverseEdge()
+
+        bindPercent(R.id.pointer_speed, R.id.pointer_speed_value, preferences::pointerSpeed, MIN_SPEED..MAX_SPEED)
+        bindPercent(R.id.acceleration, R.id.acceleration_value, preferences::acceleration, 0..MAX_ACCELERATION)
+        bindPercent(R.id.scroll_speed, R.id.scroll_speed_value, preferences::scrollSpeed, MIN_SPEED..MAX_SPEED)
+        bindSwitch(R.id.shortcut_bar, preferences::shortcutBar)
+        bindSwitch(R.id.auto_reconnect, preferences::autoReconnect)
+    }
+
+    /** 25%刻みで選ぶ。 */
+    private fun bindPercent(id: Int, valueId: Int, property: KMutableProperty0<Int>, range: IntRange) {
+        val value = findViewById<TextView>(valueId)
+        value.text = getString(R.string.percent, property.get())
+        findViewById<SeekBar>(id).run {
+            min = range.first / PERCENT_STEP
+            max = range.last / PERCENT_STEP
+            progress = property.get() / PERCENT_STEP
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                    property.set(progress * PERCENT_STEP)
+                    value.text = getString(R.string.percent, property.get())
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+                override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+            })
+        }
     }
 
     private fun bindChoice(id: Int, checked: Int, onChange: (Int) -> Unit) {
@@ -51,5 +80,12 @@ class SettingsActivity : Activity() {
                 onChange()
             }
         }
+    }
+
+    private companion object {
+        const val PERCENT_STEP = 25
+        const val MIN_SPEED = 25
+        const val MAX_SPEED = 300
+        const val MAX_ACCELERATION = 200
     }
 }

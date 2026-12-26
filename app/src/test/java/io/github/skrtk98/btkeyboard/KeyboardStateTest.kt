@@ -90,6 +90,27 @@ class KeyboardStateTest {
         assertEquals(listOf(report(2, a), report(0)), reports)
     }
 
+    @Test fun shortcutPressesModifierFirstAndReleasesItLast() {
+        state.shortcutDown(KeyboardReport.CTRL, b); state.shortcutUp()
+        assertEquals(listOf(report(1), report(1, b), report(1), report(0)), reports)
+    }
+
+    @Test fun shortcutIgnoresAndKeepsStickyModifiers() {
+        tap(shift); tap(shift)
+        reports.clear()
+        state.shortcutDown(KeyboardReport.CTRL, b); state.shortcutUp()
+        assertEquals(listOf(report(1), report(1, b), report(1), report(2)), reports)
+        assertEquals(KeyboardState.Sticky.LOCKED, state.sticky(shift))
+    }
+
+    @Test fun releaseAllDropsShortcut() {
+        state.shortcutDown(KeyboardReport.CTRL, b); state.releaseAll()
+        assertEquals(report(0), reports.last())
+        val count = reports.size
+        state.shortcutUp()
+        assertEquals(count, reports.size)
+    }
+
     @Test fun releasingFnKeepsLatchedModifierOnHeldKey() {
         state.down(Usage.FN); tap(shift); state.down(a)
         reports.clear()

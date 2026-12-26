@@ -119,9 +119,70 @@
                 </RadioGroup>
             </LinearLayout>
 
+            <Switch
+                android:id="@+id/shortcut_bar"
+                style="@style/SettingSwitch"
+                android:text="@string/shortcut_bar" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/shortcut_bar_note" />
+
             <TextView
                 style="@style/SettingHeading"
                 android:text="@string/setting_trackpad" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:labelFor="@+id/pointer_speed"
+                    android:text="@string/pointer_speed" />
+
+                <SeekBar
+                    android:id="@+id/pointer_speed"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/pointer_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:labelFor="@+id/acceleration"
+                    android:text="@string/acceleration" />
+
+                <SeekBar
+                    android:id="@+id/acceleration"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/acceleration_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/acceleration_note" />
+
+            <LinearLayout style="@style/SettingRow">
+
+                <TextView
+                    style="@style/SettingLabel"
+                    android:labelFor="@+id/scroll_speed"
+                    android:text="@string/scroll_speed" />
+
+                <SeekBar
+                    android:id="@+id/scroll_speed"
+                    style="@style/SettingSeekBar" />
+
+                <TextView
+                    android:id="@+id/scroll_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
 
             <Switch
                 android:id="@+id/reverse_scroll"
@@ -150,6 +211,19 @@
                 android:id="@+id/reverse_edge_scroll"
                 style="@style/SettingSwitch"
                 android:text="@string/reverse_edge_scroll" />
+
+            <TextView
+                style="@style/SettingHeading"
+                android:text="@string/setting_connection" />
+
+            <Switch
+                android:id="@+id/auto_reconnect"
+                style="@style/SettingSwitch"
+                android:text="@string/auto_reconnect" />
+
+            <TextView
+                style="@style/SettingNote"
+                android:text="@string/auto_reconnect_note" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

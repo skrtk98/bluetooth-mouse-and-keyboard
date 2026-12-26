@@ -42,6 +42,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var status: TextView
     private lateinit var action: Button
     private lateinit var pair: Button
+    private lateinit var shortcuts: ShortcutBar
     private lateinit var panes: ViewGroup
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
@@ -55,6 +56,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         status = findViewById(R.id.status)
         action = findViewById(R.id.action)
         pair = findViewById(R.id.pair)
+        shortcuts = findViewById(R.id.shortcuts)
         panes = findViewById(R.id.panes)
         keyboard = findViewById(R.id.keyboard)
         trackpad = findViewById(R.id.trackpad)
@@ -72,6 +74,11 @@ class MainActivity : Activity(), HidDevice.Listener {
             hid.sendMouse(report)
         }
         controller.onReport = hid::sendController
+        shortcuts.onChange = { shortcut ->
+            // 押すボタンが替わるときも、前のキーを必ず離す。
+            keyboard.setShortcut(shortcut?.takeUnless { it.isConsumer })
+            hid.sendConsumer(shortcut?.takeIf { it.isConsumer }?.usage ?: 0)
+        }
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -88,6 +95,7 @@ class MainActivity : Activity(), HidDevice.Listener {
         applySettings()
         hid.listener = this
         keyboard.leds = hid.leds
+        if (hasPermission()) hid.resumeReconnecting()
         startService()
     }
 
@@ -98,9 +106,7 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     override fun onPause() {
         // ダイアログや通知に操作が移ったとき、PC側でキーが押されたままになるのを防ぐ。
-        keyboard.releaseAll()
-        trackpad.releaseAll()
-        controller.releaseAll()
+        releaseAll()
         super.onPause()
     }
 
@@ -118,6 +124,13 @@ class MainActivity : Activity(), HidDevice.Listener {
         render()
     }
 
+    private fun releaseAll() {
+        shortcuts.releaseAll()
+        keyboard.releaseAll()
+        trackpad.releaseAll()
+        controller.releaseAll()
+    }
+
     private fun onAction() {
         when {
             !hasPermission() -> askPermissionAgain()
@@ -126,7 +139,7 @@ class MainActivity : Activity(), HidDevice.Listener {
                 State.Stopped, State.Unsupported -> startService()
                 State.Ready -> chooseDevice()
                 State.RegisterFailed -> hid.register()
-                is State.Connecting, is State.Connected -> hid.disconnect()
+                is State.Connecting, is State.Reconnecting, is State.Connected -> hid.disconnect()
                 else -> Unit
             }
         }
@@ -145,6 +158,7 @@ class MainActivity : Activity(), HidDevice.Listener {
 
     @Suppress("DEPRECATION") // 代替の Activity Result API は AndroidX にしかない
     private fun startPairing() {
+        hid.stopReconnecting()
         startActivityForResult(
             Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
                 .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, DISCOVERABLE_SECONDS),
@@ -188,9 +202,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     override fun onStateChanged(state: State) {
         // 切断時にPC側ではすべて離されるため、固定した修飾キーなどの表示もそろえる。
         if (state !is State.Connected) {
-            keyboard.releaseAll()
-            trackpad.releaseAll()
-            controller.releaseAll()
+            releaseAll()
         } else if (controller.visibility == View.VISIBLE) {
             controller.sendCurrent()
         }
@@ -215,6 +227,7 @@ class MainActivity : Activity(), HidDevice.Listener {
                 State.RegisterFailed -> getString(R.string.status_register_failed)
                 State.Ready -> getString(R.string.status_ready)
                 is State.Connecting -> getString(R.string.status_connecting, state.device.displayName())
+                is State.Reconnecting -> getString(R.string.status_reconnecting, state.device.displayName())
                 is State.Connected -> getString(R.string.status_connected, state.device.displayName())
             }
         }
@@ -224,11 +237,12 @@ class MainActivity : Activity(), HidDevice.Listener {
                 !adapter.isEnabled -> R.string.turn_on
                 state == State.Stopped -> R.string.start
                 state == State.RegisterFailed || state == State.Unsupported -> R.string.retry
+                state is State.Reconnecting -> R.string.stop
                 state is State.Connecting || state is State.Connected -> R.string.disconnect
                 else -> R.string.connect
             },
         )
-        pair.visibility = if (state == State.Ready) View.VISIBLE else View.GONE
+        pair.visibility = if (state == State.Ready || state is State.Reconnecting) View.VISIBLE else View.GONE
     }
 
     /** 設定画面での変更を反映する。 */
@@ -239,9 +253,16 @@ class MainActivity : Activity(), HidDevice.Listener {
             edgeScroll = preferences.edgeScroll,
             circularScroll = preferences.circularScroll,
             reverseEdgeScroll = preferences.reverseEdgeScroll,
+            pointerSpeed = preferences.pointerSpeed / 100f,
+            acceleration = preferences.acceleration / 100f,
+            scrollSpeed = preferences.scrollSpeed / 100f,
         )
+        showShortcuts()
         panes.bringChildToFront(if (preferences.keyboardOnRight) keyboard else trackpad)
     }
+
+    private fun showShortcuts() =
+        shortcuts.show(preferences.shortcutBar && mode != Mode.GAMEPAD && mode != Mode.JOYSTICK)
 
     private fun applyLayout() =
         keyboard.setLayout(preferences.layout, preferences.compact || mode == Mode.SPLIT)
@@ -252,6 +273,8 @@ class MainActivity : Activity(), HidDevice.Listener {
      */
     private fun show(mode: Mode) {
         this.mode = mode
+        shortcuts.releaseAll()
+        showShortcuts()
         trackpad.releaseAll()
         controller.releaseAll()
         val split = mode == Mode.SPLIT

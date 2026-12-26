@@ -8,6 +8,6 @@ object HidDescriptor {
      */
     const val MAX_SIZE = 251
 
-    val BYTES: ByteArray = KeyboardReport.DESCRIPTOR + MouseReport.DESCRIPTOR +
+    val BYTES: ByteArray = KeyboardReport.DESCRIPTOR + ConsumerReport.DESCRIPTOR + MouseReport.DESCRIPTOR +
         Controller.GAMEPAD.descriptor + Controller.JOYSTICK.descriptor
 }

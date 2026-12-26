@@ -24,6 +24,29 @@
     <string name="circular_scroll">回転スクロール</string>
     <string name="circular_scroll_note">端から円を描き始めると、描いている間スクロールし続けます。右回りで下、左回りで上に進みます。端スクロールも有効なときは、端をなぞり始めた向きのまま進みます。</string>
     <string name="reverse_edge_scroll">端スクロールと回転スクロールの上下を逆にする</string>
+    <string name="pointer_speed">ポインターの速さ</string>
+    <string name="acceleration">ポインターの加速</string>
+    <string name="acceleration_note">指を速く動かしたときに、ポインターをどれだけ大きく動かすかを決めます。0%にすると、指の速さに関係なく一定になります。</string>
+    <string name="scroll_speed">スクロールの速さ</string>
+    <string name="percent" translatable="false">%1$d%%</string>
+    <string name="shortcut_bar">ショートカットバー</string>
+    <string name="shortcut_bar_note">コピーや音量などのボタンを、キーボードとマウスの画面の上部に表示します。</string>
+    <string name="setting_connection">接続</string>
+    <string name="auto_reconnect">自動で再接続する</string>
+    <string name="auto_reconnect_note">PCのスリープや電波の途切れで接続が切れたとき、最長10分間つなぎ直しを試みます。その後も、アプリの画面を開くと再開します。</string>
+    <string name="shortcuts_description">ショートカットバー</string>
+    <string name="shortcut_undo">元に戻す</string>
+    <string name="shortcut_cut">切り取り</string>
+    <string name="shortcut_copy">コピー</string>
+    <string name="shortcut_paste">貼り付け</string>
+    <string name="shortcut_switch_app">アプリ切替</string>
+    <string name="shortcut_lock">画面ロック</string>
+    <string name="shortcut_previous">前の曲</string>
+    <string name="shortcut_play_pause">再生/停止</string>
+    <string name="shortcut_next">次の曲</string>
+    <string name="shortcut_mute">消音</string>
+    <string name="shortcut_volume_down">音量 −</string>
+    <string name="shortcut_volume_up">音量 ＋</string>
     <string name="edge_scroll_hint">端をなぞる: スクロール</string>
     <string name="circular_scroll_hint">端から円を描く: 連続スクロール</string>
     <string name="mode_gamepad">ゲームパッド</string>
@@ -52,9 +75,11 @@
     <string name="status_register_failed">入力機器として登録できません（他のHIDアプリを終了してください）</string>
     <string name="status_ready">未接続</string>
     <string name="status_connecting">%1$s に接続中…</string>
+    <string name="status_reconnecting">%1$s に再接続しています…</string>
     <string name="status_connected">%1$s に接続済み</string>
 
     <string name="status_stopped">停止中</string>
+    <string name="stop">中止</string>
     <string name="start">開始</string>
     <string name="quit">終了</string>
     <string name="channel_name">接続の維持</string>

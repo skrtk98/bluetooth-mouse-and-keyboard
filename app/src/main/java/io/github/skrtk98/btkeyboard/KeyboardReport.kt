@@ -10,6 +10,11 @@ object KeyboardReport {
     const val MAX_KEYS = 6
     const val ERROR_ROLL_OVER = 0x01
 
+    // 修飾キーのビット。
+    const val CTRL = 0x01
+    const val ALT = 0x04
+    const val GUI = 0x08
+
     const val LED_NUM_LOCK = 0x01
     const val LED_CAPS_LOCK = 0x02
 
@@ -26,24 +31,16 @@ object KeyboardReport {
         0x75, 0x01, //   Report Size (1)
         0x95, 0x08, //   Report Count (8)
         0x81, 0x02, //   Input (Data, Variable, Absolute): 修飾キー
-        0x75, 0x08, //   Report Size (8)
-        0x95, 0x01, //   Report Count (1)
-        0x81, 0x01, //   Input (Constant): 予約
         0x05, 0x08, //   Usage Page (LEDs)
         0x19, 0x01, //   Usage Minimum (Num Lock)
-        0x29, 0x05, //   Usage Maximum (Kana)
-        0x75, 0x01, //   Report Size (1)
-        0x95, 0x05, //   Report Count (5)
+        0x29, 0x08, //   Usage Maximum (8): 使うのは2つだけ。パディングを省くために8つ宣言する
         0x91, 0x02, //   Output (Data, Variable, Absolute): LED
-        0x75, 0x03, //   Report Size (3)
-        0x95, 0x01, //   Report Count (1)
-        0x91, 0x01, //   Output (Constant): パディング
         0x05, 0x07, //   Usage Page (Keyboard/Keypad)
         0x19, 0x00, //   Usage Minimum (0)
-        0x29, 0xDD, //   Usage Maximum (0xDD)
-        0x26, 0xDD, 0x00, // Logical Maximum (0xDD)
+        0x29, 0xFF, //   Usage Maximum (0xFF)
+        0x26, 0xFF, 0x00, // Logical Maximum (0xFF)
         0x75, 0x08, //   Report Size (8)
-        0x95, MAX_KEYS, // Report Count (6)
+        0x95, 1 + MAX_KEYS, // Report Count (7): 先頭は予約バイトにあたり、常に0
         0x81, 0x00, //   Input (Data, Array): 押下中のキー
         0xC0, // End Collection
     ).map { it.toByte() }.toByteArray()
