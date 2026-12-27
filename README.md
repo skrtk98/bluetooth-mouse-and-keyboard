@@ -31,7 +31,7 @@ Androidスマホを、PC用のBluetoothキーボード、マウス（トラッ�
 
 ### ショートカットバー
 
-キーボードとマウスの画面の上部に、よく使う操作のボタンが並びます。「設定」で非表示にできます。初期状態のボタンは次のとおりです。
+キーボードとマウスの画面の上部に、よく使う操作のボタンが並びます。「設定」で非表示にできます。初期状態のボタンは次のとおりです。ボタンは記号で、自分で作ったキーの組み合わせは文字で表示されます。記号の意味は、「設定」の「ショートカットのボタン」で確認できます。
 
 | ボタン | Windows・Linux | Mac |
 | --- | --- | --- |
@@ -202,3 +202,5 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ## ライセンス
 
 [MIT License](LICENSE)です。ただし、同梱のGradle Wrapper（`gradlew`、`gradlew.bat`、`gradle/wrapper/`）にはApache License 2.0が適用されます。
+
+ボタンやキーの記号には、Googleの[Material Symbols](https://github.com/google/material-design-icons)（Apache License 2.0）を使っています。ライセンスの全文は `app/src/main/assets/licenses/material_symbols.txt` にあります。

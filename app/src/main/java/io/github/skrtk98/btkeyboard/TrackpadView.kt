@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.SparseIntArray
 import android.view.HapticFeedbackConstants
@@ -77,6 +78,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         color = colors.text
+        alpha = 0x70
     }
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -85,9 +87,9 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         alpha = 0x40
     }
     private var hints = emptyList<String>()
-    private val leftLabel = context.getString(R.string.left_button)
-    private val middleLabel = context.getString(R.string.middle_button)
-    private val rightLabel = context.getString(R.string.right_button)
+    private val leftIcon = context.getDrawable(R.drawable.ic_mouse_left)!!
+    private val middleIcon = context.getDrawable(R.drawable.ic_mouse_middle)!!
+    private val rightIcon = context.getDrawable(R.drawable.ic_mouse_right)!!
 
     fun releaseAll() {
         gestures.cancel()
@@ -167,12 +169,10 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         drawArea(canvas, middle, buttonColor(MouseReport.MIDDLE))
         drawArea(canvas, right, buttonColor(MouseReport.RIGHT))
 
-        text.alpha = 0xFF
-        drawLabel(canvas, leftLabel, left)
-        drawLabel(canvas, middleLabel, middle)
-        drawLabel(canvas, rightLabel, right)
+        drawIcon(canvas, leftIcon, left)
+        drawIcon(canvas, middleIcon, middle)
+        drawIcon(canvas, rightIcon, right)
 
-        text.alpha = 0x70
         text.setTextSizeToFit(hints.maxBy(text::measureText), TEXT_SIZE_DP * density, pad.width() - 8 * gap)
         val lineHeight = 22 * density
         val first = pad.textBaseline() - (hints.size - 1) * lineHeight / 2
@@ -194,10 +194,8 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         )
     }
 
-    private fun drawLabel(canvas: Canvas, label: String, area: RectF) {
-        text.setTextSizeToFit(label, TEXT_SIZE_DP * density, area.width() - 4 * gap)
-        canvas.drawText(label, area.centerX(), area.textBaseline(), text)
-    }
+    private fun drawIcon(canvas: Canvas, icon: Drawable, area: RectF) =
+        icon.draw(canvas, area.centerX(), area.centerY(), ICON_SIZE_DP * density)
 
     private fun buttonColor(button: Int) =
         if (buttonPointers.indexOfValue(button) >= 0) colors.pressed else colors.normal
@@ -206,6 +204,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     private companion object {
         const val TEXT_SIZE_DP = 14
+        const val ICON_SIZE_DP = 30
         const val BUTTON_HEIGHT_DP = 64
         const val MIN_MIDDLE_WIDTH_DP = 80
     }

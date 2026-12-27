@@ -49,6 +49,14 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val pointers = SparseArray<Press>()
     private var cells = emptyList<Cell>()
 
+    /** 刻印の代わりに表示する記号。 */
+    private val icons = mapOf(
+        Usage.BACKSPACE to R.drawable.ic_backspace,
+        Usage.ENTER to R.drawable.ic_keyboard_return,
+        Usage.TAB to R.drawable.ic_keyboard_tab,
+        Usage.SPACE to R.drawable.ic_space_bar,
+    ).mapValues { (_, id) -> context.getDrawable(id)!! }
+
     private val colors = KeyColors(context)
     private val density = resources.displayMetrics.density
     private val gap = 2 * density
@@ -186,7 +194,10 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val cy = (cell.bounds.top + lower.bottom) / 2
             val height = cell.bounds.height()
             val maxWidth = minOf(cell.bounds.width(), lower.width()) - 3 * gap
-            if (key.shifted != null) {
+            val icon = icons[key.usage]
+            if (icon != null) {
+                icon.draw(canvas, cx, cy, minOf(ICON_SIZE_DP * density, maxWidth))
+            } else if (key.shifted != null) {
                 drawLabel(canvas, key.shifted, cx, cy - height * 0.22f, 13f, maxWidth)
                 drawLabel(canvas, key.label, cx, cy + height * 0.18f, 17f, maxWidth)
             } else {
@@ -198,5 +209,9 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private fun drawLabel(canvas: Canvas, label: String, x: Float, y: Float, sizeDp: Float, maxWidth: Float) {
         text.setTextSizeToFit(label, sizeDp * density, maxWidth)
         canvas.drawText(label, x, y - (text.ascent() + text.descent()) / 2, text)
+    }
+
+    private companion object {
+        const val ICON_SIZE_DP = 22
     }
 }

@@ -50,34 +50,42 @@ data class Keys(val modifiers: Int, val usage: Int, val consumer: Boolean = fals
     }
 }
 
-/** あらかじめ用意したボタン。 */
-enum class Preset(val label: Int, private val windows: Keys, private val mac: Keys = windows) : Shortcut {
-    UNDO(R.string.shortcut_undo, 'Z'),
-    CUT(R.string.shortcut_cut, 'X'),
-    COPY(R.string.shortcut_copy, 'C'),
-    PASTE(R.string.shortcut_paste, 'V'),
+/** あらかじめ用意したボタン。バーには [icon] だけを表示し、[label] は編集画面で使う。 */
+enum class Preset(
+    val label: Int,
+    val icon: Int,
+    private val windows: Keys,
+    private val mac: Keys = windows,
+) : Shortcut {
+    UNDO(R.string.shortcut_undo, R.drawable.ic_undo, 'Z'),
+    CUT(R.string.shortcut_cut, R.drawable.ic_content_cut, 'X'),
+    COPY(R.string.shortcut_copy, R.drawable.ic_content_copy, 'C'),
+    PASTE(R.string.shortcut_paste, R.drawable.ic_content_paste, 'V'),
     SWITCH_APP(
         R.string.shortcut_switch_app,
+        R.drawable.ic_switch_app,
         Keys(KeyboardReport.ALT, Usage.TAB),
         Keys(KeyboardReport.GUI, Usage.TAB),
     ),
     LOCK(
         R.string.shortcut_lock,
+        R.drawable.ic_lock,
         Keys(KeyboardReport.GUI, letter('L')),
         Keys(KeyboardReport.CTRL or KeyboardReport.GUI, letter('Q')),
     ),
-    PREVIOUS(R.string.shortcut_previous, ConsumerReport.PREVIOUS),
-    PLAY_PAUSE(R.string.shortcut_play_pause, ConsumerReport.PLAY_PAUSE),
-    NEXT(R.string.shortcut_next, ConsumerReport.NEXT),
-    MUTE(R.string.shortcut_mute, ConsumerReport.MUTE),
-    VOLUME_DOWN(R.string.shortcut_volume_down, ConsumerReport.VOLUME_DOWN),
-    VOLUME_UP(R.string.shortcut_volume_up, ConsumerReport.VOLUME_UP);
+    PREVIOUS(R.string.shortcut_previous, R.drawable.ic_skip_previous, ConsumerReport.PREVIOUS),
+    PLAY_PAUSE(R.string.shortcut_play_pause, R.drawable.ic_play_pause, ConsumerReport.PLAY_PAUSE),
+    NEXT(R.string.shortcut_next, R.drawable.ic_skip_next, ConsumerReport.NEXT),
+    MUTE(R.string.shortcut_mute, R.drawable.ic_volume_off, ConsumerReport.MUTE),
+    VOLUME_DOWN(R.string.shortcut_volume_down, R.drawable.ic_volume_down, ConsumerReport.VOLUME_DOWN),
+    VOLUME_UP(R.string.shortcut_volume_up, R.drawable.ic_volume_up, ConsumerReport.VOLUME_UP);
 
     /** Ctrl(Mac では Command)と組み合わせるもの。 */
-    constructor(label: Int, char: Char) :
-        this(label, Keys(KeyboardReport.CTRL, letter(char)), Keys(KeyboardReport.GUI, letter(char)))
+    constructor(label: Int, icon: Int, char: Char) :
+        this(label, icon, Keys(KeyboardReport.CTRL, letter(char)), Keys(KeyboardReport.GUI, letter(char)))
 
-    constructor(label: Int, consumerUsage: Int) : this(label, Keys(0, consumerUsage, consumer = true))
+    constructor(label: Int, icon: Int, consumerUsage: Int) :
+        this(label, icon, Keys(0, consumerUsage, consumer = true))
 
     override val id get() = name
 
@@ -88,3 +96,6 @@ fun Shortcut.label(context: Context, preferences: Preferences): String = when (t
     is Preset -> context.getString(label)
     is Keys -> label(preferences.layout, preferences.mac)
 }
+
+/** 自分で作ったキーの組み合わせには、対応する記号がない。 */
+val Shortcut.icon: Int? get() = (this as? Preset)?.icon

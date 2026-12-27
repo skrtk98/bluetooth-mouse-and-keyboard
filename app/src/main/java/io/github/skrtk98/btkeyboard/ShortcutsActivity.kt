@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -37,6 +38,7 @@ class ShortcutsActivity : SettingsScreen(R.layout.activity_shortcuts) {
             val row = layoutInflater.inflate(R.layout.shortcut_row, list, false)
             val name = shortcut.label(this, preferences)
             row.findViewById<TextView>(R.id.name).text = name
+            shortcut.icon?.let { row.findViewById<ImageView>(R.id.icon).setImageResource(it) }
             fun button(id: Int, enabled: Boolean, change: (MutableList<Shortcut>) -> Unit) {
                 row.findViewById<TextView>(id).run {
                     contentDescription = "$name $text"

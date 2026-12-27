@@ -313,7 +313,7 @@ class MainActivity : Activity(), HidDevice.Listener {
             scrollSpeed = preferences.scrollSpeed / 100f,
         )
         shortcuts.buttons = preferences.shortcuts.map {
-            ShortcutBar.Button(it.label(this, preferences), it.keys(preferences.mac))
+            ShortcutBar.Button(it.label(this, preferences), it.icon?.let(::getDrawable), it.keys(preferences.mac))
         }
         showShortcuts()
         for (view in listOf(shortcuts, keyboard, trackpad, controller)) {

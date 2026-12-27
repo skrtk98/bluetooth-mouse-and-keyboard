@@ -85,9 +85,6 @@
     <string name="twist">ひねり</string>
     <string name="gamepad_description">PC用ゲームパッド</string>
     <string name="joystick_description">PC用ジョイスティック</string>
-    <string name="left_button">左クリック</string>
-    <string name="middle_button">中クリック</string>
-    <string name="right_button">右クリック</string>
     <string name="trackpad_description">PC用トラックパッド</string>
     <string-array name="trackpad_hints">
         <item>1本指: 移動 / 2本指: スクロール</item>

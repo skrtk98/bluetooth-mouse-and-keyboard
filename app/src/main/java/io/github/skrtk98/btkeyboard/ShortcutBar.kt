@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -14,7 +15,8 @@ class ShortcutBar(context: Context, attrs: AttributeSet?) : View(context, attrs)
     /** 押したときはそのボタン、離したときは null を渡す。 */
     var onChange: (Keys?) -> Unit = {}
 
-    class Button(val label: String, val keys: Keys)
+    /** [icon] があれば、[label] の代わりに表示する。 */
+    class Button(val label: String, val icon: Drawable?, val keys: Keys)
 
     var buttons = emptyList<Button>()
         set(value) {
@@ -74,8 +76,17 @@ class ShortcutBar(context: Context, attrs: AttributeSet?) : View(context, attrs)
             canvas.drawRoundRect(
                 i * cell + gap, gap, (i + 1) * cell - gap, height - gap, radius, radius, fill,
             )
-            text.setTextSizeToFit(button.label, 13 * density, cell - 4 * gap)
-            canvas.drawText(button.label, (i + 0.5f) * cell, height / 2f - (text.ascent() + text.descent()) / 2, text)
+            val x = (i + 0.5f) * cell
+            if (button.icon != null) {
+                button.icon.draw(canvas, x, height / 2f, minOf(ICON_SIZE_DP * density, cell - 4 * gap))
+            } else {
+                text.setTextSizeToFit(button.label, 13 * density, cell - 4 * gap)
+                canvas.drawText(button.label, x, height / 2f - (text.ascent() + text.descent()) / 2, text)
+            }
         }
+    }
+
+    private companion object {
+        const val ICON_SIZE_DP = 22
     }
 }

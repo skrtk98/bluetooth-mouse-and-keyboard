@@ -31,7 +31,7 @@ On the 60% layout, the key labels change as follows while Fn is active.
 
 ### Shortcut bar
 
-Buttons for common actions appear at the top of the keyboard and mouse screens. You can hide the bar in Settings. These are the default buttons.
+Buttons for common actions appear at the top of the keyboard and mouse screens. You can hide the bar in Settings. These are the default buttons. They are shown as symbols, and key combinations you create are shown as text. "Shortcut buttons" in Settings lists each symbol with its name.
 
 | Button | Windows / Linux | Mac |
 | --- | --- | --- |
@@ -179,3 +179,5 @@ See the [Japanese README](README.md#構成) for the list of source files.
 ## License
 
 [MIT License](LICENSE). The bundled Gradle Wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) is covered by the Apache License 2.0.
+
+The symbols on buttons and keys are Google's [Material Symbols](https://github.com/google/material-design-icons) (Apache License 2.0). The full license text is in `app/src/main/assets/licenses/material_symbols.txt`.

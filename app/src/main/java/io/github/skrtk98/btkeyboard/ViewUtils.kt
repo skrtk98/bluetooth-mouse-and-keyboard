@@ -2,12 +2,15 @@ package io.github.skrtk98.btkeyboard
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import kotlin.math.roundToInt
 
 /** 画面のテーマから取り出した、キーやボタンの色。 */
 class KeyColors(context: Context) {
@@ -29,6 +32,14 @@ fun Paint.setTextSizeToFit(label: String, size: Float, maxWidth: Float) {
     textSize = size
     val width = measureText(label)
     if (width > maxWidth) textSize = size * maxWidth / width
+}
+
+/** ([x], [y]) を中心に、[size] の大きさで描く。 */
+fun Drawable.draw(canvas: Canvas, x: Float, y: Float, size: Float) {
+    val left = (x - size / 2).roundToInt()
+    val top = (y - size / 2).roundToInt()
+    setBounds(left, top, left + size.roundToInt(), top + size.roundToInt())
+    draw(canvas)
 }
 
 /** 画面の端に触れたときに「戻る」ジェスチャーが働かないようにする。 */
