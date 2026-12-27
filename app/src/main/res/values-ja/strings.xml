@@ -33,7 +33,7 @@
     <string name="no_shortcuts">ボタンがありません。「追加」から選んでください。</string>
     <string name="custom_keys">キーの組み合わせ…</string>
     <string name="key">キー</string>
-    <string name="keyboard_width">「両方」でのキーボードの幅</string>
+    <string name="keyboard_width">「両方」でのキーボードの幅（位置ごとに保存）</string>
     <string name="setting_theme">配色</string>
     <string name="theme_dark">暗い</string>
     <string name="theme_light">明るい</string>

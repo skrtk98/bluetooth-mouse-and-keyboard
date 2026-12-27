@@ -75,7 +75,10 @@ class SettingsActivity : SettingsScreen(R.layout.activity_settings) {
             R.id.position_left to KeyboardPosition.LEFT,
             R.id.position_right to KeyboardPosition.RIGHT,
             R.id.position_divided to KeyboardPosition.DIVIDED,
-        )
+        ) {
+            // 幅は位置ごとに保存しているので、選んだ位置の値を表示する。
+            findViewById<SeekBar>(R.id.keyboard_width).progress = preferences.keyboardWidth / WIDTHS.step
+        }
         bindPercent(R.id.keyboard_width, R.id.keyboard_width_value, preferences::keyboardWidth, WIDTHS)
         findViewById<View>(R.id.edit_gamepad).setOnClickListener {
             startActivity(Intent(this, GamepadEditActivity::class.java))

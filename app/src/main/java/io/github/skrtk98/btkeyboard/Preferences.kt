@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.Editor
+import java.util.Locale
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -66,8 +67,14 @@ class Preferences(context: Context) {
             positionName = value.name
         }
 
-    /** 並べて表示するときの、キーボードの幅の割合(%)。 */
-    var keyboardWidth by number("keyboard_width", 65)
+    /** 幅が全配置で共通だったときの設定。[keyboardWidth] を配置ごとに変えるまで使う。 */
+    private val commonKeyboardWidth by number("keyboard_width", 65)
+
+    /** 並べて表示するときの、キーボードの幅の割合(%)。[keyboardPosition] ごとに保存する。 */
+    var keyboardWidth: Int
+        get() = prefs.getInt(keyboardWidthKey, commonKeyboardWidth)
+        set(value) = prefs.edit().putInt(keyboardWidthKey, value).apply()
+    private val keyboardWidthKey get() = "keyboard_width_${keyboardPosition.name.lowercase(Locale.ROOT)}"
     var shortcutBar by flag("shortcut_bar", default = true)
     var lightTheme by flag("light_theme")
     var haptics by flag("haptics", default = true)

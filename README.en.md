@@ -87,7 +87,7 @@ Each of the following can be turned on in Settings. All are off by default.
 "Both" shows the 60% keyboard and the trackpad together.
 
 - In Settings, set the keyboard position to Left, Right or Split. Split divides the keyboard into two halves with the trackpad between them
-- You can also set how much of the width the keyboard takes (50–80%)
+- You can also set how much of the width the keyboard takes (50–80%). The width is saved separately for each position
 - Hold Ctrl or Shift with one hand while you click or drag with the other
 
 ### Gamepad and joystick
