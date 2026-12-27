@@ -239,6 +239,11 @@
                         android:id="@+id/position_right"
                         style="@style/SettingChoice"
                         android:text="@string/position_right" />
+
+                    <RadioButton
+                        android:id="@+id/position_divided"
+                        style="@style/SettingChoice"
+                        android:text="@string/position_divided" />
                 </RadioGroup>
             </LinearLayout>
 

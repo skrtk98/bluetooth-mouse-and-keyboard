@@ -55,7 +55,16 @@ class Preferences(context: Context) {
     // すべてのPCに共通の設定
     /** キーボードだけを表示するときの大きさ。並べて表示するときは、常に60%配列を使う。 */
     var compact by flag("compact")
-    var keyboardOnRight by flag("keyboard_on_right")
+
+    /** 左右の2択だったときの設定。[keyboardPosition] を選ぶまで使う。 */
+    private val keyboardOnRight by flag("keyboard_on_right")
+    private var positionName by text("keyboard_position", "")
+    var keyboardPosition: KeyboardPosition
+        get() = KeyboardPosition.entries.find { it.name == positionName }
+            ?: if (keyboardOnRight) KeyboardPosition.RIGHT else KeyboardPosition.LEFT
+        set(value) {
+            positionName = value.name
+        }
 
     /** 並べて表示するときの、キーボードの幅の割合(%)。 */
     var keyboardWidth by number("keyboard_width", 65)

@@ -26,8 +26,15 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     var layout = KeyLayout.JIS
         private set
-    var compact = false
-        private set
+    private var size = KeySize.FULL
+
+    /** [KeySize.DIVIDED] のとき、左右の間に空ける幅の割合。 */
+    var dividedGap = 0f
+        set(value) {
+            if (value == field) return
+            field = value
+            layOutCells()
+        }
 
     /** PCから通知された LED の状態。 */
     var leds = 0
@@ -53,10 +60,10 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     /** 配列が変わるときは、固定した修飾キーも含めてすべて離す。 */
-    fun setLayout(layout: KeyLayout, compact: Boolean) {
-        if (layout == this.layout && compact == this.compact) return
+    fun setLayout(layout: KeyLayout, size: KeySize) {
+        if (layout == this.layout && size == this.size) return
         this.layout = layout
-        this.compact = compact
+        this.size = size
         releaseAll()
         layOutCells()
     }
@@ -82,13 +89,17 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     private fun layOutCells() {
-        val rows = layout.rows(compact)
-        val unit = width / rows.first().map { it.width }.sum()
+        val rows = layout.rows(size)
+        val space = if (size == KeySize.DIVIDED) width * dividedGap else 0f
+        val unit = (width - space) / rows.first().map { it.width }.sum()
         val rowHeight = height / rows.size.toFloat()
         val cells = mutableListOf<Cell>()
         rows.forEachIndexed { row, keys ->
             var x = 0f
+            var units = 0f
             for (key in keys) {
+                if (units == KeyLayout.DIVIDED_LEFT) x += space
+                units += key.width
                 val bounds = RectF(x, row * rowHeight, x + key.width * unit, (row + 1) * rowHeight)
                 x = bounds.right
                 if (key.joinsAbove) {
@@ -121,6 +132,9 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private fun isTouched(key: Key) =
         (0 until pointers.size()).any { pointers.valueAt(it).key === key }
 
+    private fun isHeld(usage: Int) =
+        (0 until pointers.size()).any { pointers.valueAt(it).usage == usage }
+
     @SuppressLint("ClickableViewAccessibility") // 押下と解放を別々に送るため、クリックとしては扱わない
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val index = event.actionIndex
@@ -131,17 +145,19 @@ class KeyboardView(context: Context, attrs: AttributeSet?) : View(context, attrs
                 val cell = cells.firstOrNull { it.contains(x, y) } ?: return true
                 val usage = (fnKey(cell.key) ?: cell.key).usage
                 // 既に別の指で押しているキーは、先に押した指だけが解放できる。
-                // Fn が切り替わると同じキーでも Usage が変わるため、両方を調べる。
-                if (!isTouched(cell.key) && !state.isPressed(usage)) {
+                // 左右の Space のように Usage が同じ別のキーは、最後の指を離すまで押し続ける。
+                val held = isHeld(usage)
+                if (!isTouched(cell.key) && (held || !state.isPressed(usage))) {
                     pointers.put(event.getPointerId(index), Press(cell.key, usage))
-                    state.down(usage)
+                    if (!held) state.down(usage)
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val id = event.getPointerId(index)
-                pointers.get(id)?.let { state.up(it.usage) }
+                val press = pointers.get(id)
                 pointers.remove(id)
+                if (press != null && !isHeld(press.usage)) state.up(press.usage)
             }
             MotionEvent.ACTION_CANCEL -> releaseAll()
             else -> return true

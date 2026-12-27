@@ -109,7 +109,7 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         val top = h - BUTTON_HEIGHT_DP * density
         pad.set(0f, 0f, w.toFloat(), top)
-        val middleWidth = maxOf(w * 0.2f, MIN_MIDDLE_WIDTH_DP * density)
+        val middleWidth = maxOf(w * 0.2f, minOf(MIN_MIDDLE_WIDTH_DP * density, w / 3f))
         left.set(0f, top, (w - middleWidth) / 2, h.toFloat())
         middle.set(left.right, top, left.right + middleWidth, h.toFloat())
         right.set(middle.right, top, w.toFloat(), h.toFloat())
@@ -167,14 +167,13 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         drawArea(canvas, middle, buttonColor(MouseReport.MIDDLE))
         drawArea(canvas, right, buttonColor(MouseReport.RIGHT))
 
-        text.textSize = 14 * density
         text.alpha = 0xFF
-        canvas.drawText(leftLabel, left.centerX(), left.textBaseline(), text)
-        canvas.drawText(middleLabel, middle.centerX(), middle.textBaseline(), text)
-        canvas.drawText(rightLabel, right.centerX(), right.textBaseline(), text)
+        drawLabel(canvas, leftLabel, left)
+        drawLabel(canvas, middleLabel, middle)
+        drawLabel(canvas, rightLabel, right)
 
         text.alpha = 0x70
-        text.setTextSizeToFit(hints.maxBy(text::measureText), text.textSize, pad.width() - 8 * gap)
+        text.setTextSizeToFit(hints.maxBy(text::measureText), TEXT_SIZE_DP * density, pad.width() - 8 * gap)
         val lineHeight = 22 * density
         val first = pad.textBaseline() - (hints.size - 1) * lineHeight / 2
         hints.forEachIndexed { i, hint -> canvas.drawText(hint, pad.centerX(), first + i * lineHeight, text) }
@@ -195,12 +194,18 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         )
     }
 
+    private fun drawLabel(canvas: Canvas, label: String, area: RectF) {
+        text.setTextSizeToFit(label, TEXT_SIZE_DP * density, area.width() - 4 * gap)
+        canvas.drawText(label, area.centerX(), area.textBaseline(), text)
+    }
+
     private fun buttonColor(button: Int) =
         if (buttonPointers.indexOfValue(button) >= 0) colors.pressed else colors.normal
 
     private fun RectF.textBaseline() = centerY() - (text.ascent() + text.descent()) / 2
 
     private companion object {
+        const val TEXT_SIZE_DP = 14
         const val BUTTON_HEIGHT_DP = 64
         const val MIN_MIDDLE_WIDTH_DP = 80
     }

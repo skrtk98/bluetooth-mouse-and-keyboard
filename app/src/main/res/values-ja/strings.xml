@@ -49,6 +49,7 @@
     <string name="setting_position">「両方」でのキーボードの位置</string>
     <string name="position_left">左</string>
     <string name="position_right">右</string>
+    <string name="position_divided">左右に分割</string>
     <string name="reverse_scroll">2本指スクロールの上下を逆にする</string>
     <string name="edge_scroll">端スクロール</string>
     <string name="edge_scroll_note">左右の端をなぞると上下に、上下の端をなぞると左右にスクロールします。</string>

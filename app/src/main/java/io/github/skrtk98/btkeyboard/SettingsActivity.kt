@@ -71,7 +71,10 @@ class SettingsActivity : SettingsScreen(R.layout.activity_settings) {
 
         bindChoice(R.id.size, preferences::compact, R.id.size_full to false, R.id.size_compact to true)
         bindChoice(
-            R.id.position, preferences::keyboardOnRight, R.id.position_left to false, R.id.position_right to true,
+            R.id.position, preferences::keyboardPosition,
+            R.id.position_left to KeyboardPosition.LEFT,
+            R.id.position_right to KeyboardPosition.RIGHT,
+            R.id.position_divided to KeyboardPosition.DIVIDED,
         )
         bindPercent(R.id.keyboard_width, R.id.keyboard_width_value, preferences::keyboardWidth, WIDTHS)
         findViewById<View>(R.id.edit_gamepad).setOnClickListener {

@@ -52,6 +52,7 @@
     <string name="setting_position">Keyboard position in “Both”</string>
     <string name="position_left">Left</string>
     <string name="position_right">Right</string>
+    <string name="position_divided">Split</string>
     <string name="reverse_scroll">Reverse two-finger vertical scrolling</string>
     <string name="edge_scroll">Edge scrolling</string>
     <string name="edge_scroll_note">Slide along the left or right edge to scroll vertically, or along the top or bottom edge to scroll horizontally.</string>

@@ -15,10 +15,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import io.github.skrtk98.btkeyboard.HidDevice.State
@@ -45,7 +43,7 @@ class MainActivity : Activity(), HidDevice.Listener {
     private lateinit var action: Button
     private lateinit var pair: Button
     private lateinit var shortcuts: ShortcutBar
-    private lateinit var panes: ViewGroup
+    private lateinit var panes: PanesLayout
     private lateinit var keyboard: KeyboardView
     private lateinit var trackpad: TrackpadView
     private lateinit var controller: ControllerView
@@ -322,21 +320,21 @@ class MainActivity : Activity(), HidDevice.Listener {
             view.isHapticFeedbackEnabled = preferences.haptics
         }
         controller.placements = preferences.gamepadLayout
-        keyboard.setWeight(preferences.keyboardWidth)
-        trackpad.setWeight(100 - preferences.keyboardWidth)
-        panes.bringChildToFront(if (preferences.keyboardOnRight) keyboard else trackpad)
-    }
-
-    private fun View.setWeight(weight: Int) {
-        layoutParams = (layoutParams as LinearLayout.LayoutParams).also { it.weight = weight.toFloat() }
+        panes.arrange(preferences.keyboardPosition, preferences.keyboardWidth)
     }
 
     private fun showShortcuts() = shortcuts.show(
         preferences.shortcutBar && shortcuts.buttons.isNotEmpty() && mode != Mode.GAMEPAD && mode != Mode.JOYSTICK,
     )
 
-    private fun applyLayout() =
-        keyboard.setLayout(preferences.layout, preferences.compact || mode == Mode.SPLIT)
+    private fun applyLayout() = keyboard.setLayout(
+        preferences.layout,
+        when {
+            mode == Mode.SPLIT && preferences.keyboardPosition == KeyboardPosition.DIVIDED -> KeySize.DIVIDED
+            mode == Mode.SPLIT || preferences.compact -> KeySize.COMPACT
+            else -> KeySize.FULL
+        },
+    )
 
     /**
      * 固定した修飾キーは、配列が変わらない限り切り替えても保つ。

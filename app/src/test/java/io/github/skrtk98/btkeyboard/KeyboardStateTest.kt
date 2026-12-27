@@ -127,7 +127,7 @@ class KeyboardStateTest {
 }
 
 class KeyLayoutTest {
-    private val variants = KeyLayout.entries.flatMap { listOf(it to it.full, it to it.compact) }
+    private val variants = KeyLayout.entries.flatMap { listOf(it to it.full, it to it.compact, it to it.divided) }
 
     @Test fun everyRowHasTheSameWidth() {
         for ((layout, rows) in variants) {
@@ -156,9 +156,24 @@ class KeyLayoutTest {
 
     @Test fun eachUsageAppearsOnce() {
         for ((layout, rows) in variants) {
-            val usages = rows.flatten().filterNot { it.joinsAbove }.map { it.usage }
+            var usages = rows.flatten().filterNot { it.joinsAbove }.map { it.usage }
+            // 左右に分けた配列では、Space だけが両側にある。
+            if (rows === layout.divided) usages = usages - Usage.SPACE
             assertEquals("$layout", usages.distinct(), usages)
         }
+    }
+
+    @Test fun dividedRowsBreakAtTheSameWidth() {
+        for (layout in KeyLayout.entries) for ((i, row) in layout.divided.withIndex()) {
+            val edges = row.runningFold(0f) { x, key -> x + key.width }
+            assert(KeyLayout.DIVIDED_LEFT in edges) { "$layout row $i: $edges" }
+            assertEquals(KeyLayout.DIVIDED_WIDTH, edges.last(), 0f)
+        }
+    }
+
+    @Test fun dividedLayoutHasTheSameKeysAsTheCompactLayout() {
+        fun List<List<Key>>.keys() = flatten().map { Triple(it.label, it.usage, it.shifted) }.distinct()
+        for (layout in KeyLayout.entries) assertEquals("$layout", layout.compact.keys(), layout.divided.keys())
     }
 
     @Test fun compactLayoutReachesEveryKeyOfTheFullLayout() {

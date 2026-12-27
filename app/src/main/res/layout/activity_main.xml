@@ -78,29 +78,25 @@
         android:layout_height="36dp"
         android:contentDescription="@string/shortcuts_description" />
 
-    <LinearLayout
+    <io.github.skrtk98.btkeyboard.PanesLayout
         android:id="@+id/panes"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:layout_weight="1">
 
         <io.github.skrtk98.btkeyboard.KeyboardView
             android:id="@+id/keyboard"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="2"
             android:contentDescription="@string/keyboard_description" />
 
         <io.github.skrtk98.btkeyboard.TrackpadView
             android:id="@+id/trackpad"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
             android:contentDescription="@string/trackpad_description"
             android:visibility="gone" />
-    </LinearLayout>
+    </io.github.skrtk98.btkeyboard.PanesLayout>
 
     <io.github.skrtk98.btkeyboard.ControllerView
         android:id="@+id/controller"

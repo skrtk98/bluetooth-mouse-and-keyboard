@@ -84,9 +84,10 @@ Androidスマホを、PC用のBluetoothキーボード、マウス（トラッ�
 
 ### キーボードとマウスを1画面で使う
 
-「両方」を選ぶと、60%配列のキーボードとトラックパッドが左右に並びます。
+「両方」を選ぶと、60%配列のキーボードとトラックパッドが並びます。
 
-- キーボードを左右のどちらに置くかと、キーボードの幅の割合（50〜80%）は、「設定」で選べる
+- キーボードの位置は、「設定」で「左」「右」「左右に分割」から選べる。「左右に分割」では、キーボードを左右に分け、中央にトラックパッドを置く
+- キーボードの幅の割合（50〜80%）も、「設定」で選べる
 - 片手でCtrlやShiftを押したまま、もう一方の手でクリックやドラッグができる
 
 ### ゲームパッドとジョイスティック
@@ -180,6 +181,7 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 | `KeyboardReport.kt`、`ConsumerReport.kt`、`MouseReport.kt`、`ControllerReport.kt` | HIDレポートの形式と記述子 |
 | `HidDescriptor.kt` | 記述子の全体。Androidの制約で251バイトまで |
 | `KeyboardState.kt` | キーの押下状態とレポートの生成 |
+| `PanesLayout.kt` | キーボードとトラックパッドの並べ方 |
 | `KeyLayout.kt` | JIS / US配列とHID Usageの対応 |
 | `KeyboardView.kt` | キーボードの描画とタッチ処理 |
 | `TrackpadGestures.kt` | 指の動きからマウス操作への変換 |
