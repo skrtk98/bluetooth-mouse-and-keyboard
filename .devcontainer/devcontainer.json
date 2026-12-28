@@ -1,0 +1,4 @@
+{
+  "name": "bluetooth-mouse-and-keyboard",
+  "build": { "dockerfile": "Dockerfile", "context": ".." }
+}
