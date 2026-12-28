@@ -194,8 +194,9 @@ class TrackpadView(context: Context, attrs: AttributeSet?) : View(context, attrs
         )
     }
 
+    /** 狭い画面でボタンが細くなったときは、記号をボタンに収まる大きさに縮める。 */
     private fun drawIcon(canvas: Canvas, icon: Drawable, area: RectF) =
-        icon.draw(canvas, area.centerX(), area.centerY(), ICON_SIZE_DP * density)
+        icon.draw(canvas, area.centerX(), area.centerY(), minOf(ICON_SIZE_DP * density, area.width() - 4 * gap))
 
     private fun buttonColor(button: Int) =
         if (buttonPointers.indexOfValue(button) >= 0) colors.pressed else colors.normal

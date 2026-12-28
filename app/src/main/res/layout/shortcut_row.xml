@@ -18,6 +18,7 @@
         style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
+        android:minWidth="48dp"
         android:text="@string/move_up" />
 
     <Button
@@ -25,6 +26,7 @@
         style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
+        android:minWidth="48dp"
         android:text="@string/move_down" />
 
     <Button
@@ -32,5 +34,6 @@
         style="@style/TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
+        android:minWidth="48dp"
         android:text="@string/remove" />
 </LinearLayout>
