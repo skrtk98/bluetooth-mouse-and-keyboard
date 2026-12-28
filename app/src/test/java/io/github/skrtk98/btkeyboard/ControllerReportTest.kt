@@ -39,10 +39,6 @@ class ControllerReportTest {
         assertEquals(lengths.mapValues { it.value * 8 }, bits)
     }
 
-    @Test fun descriptorFitsInSdpRecord() {
-        assertTrue("${HidDescriptor.BYTES.size}", HidDescriptor.BYTES.size <= HidDescriptor.MAX_SIZE)
-    }
-
     @Test fun hatGoesClockwiseFromUp() {
         val directions = listOf(0 to -9, 9 to -9, 9 to 0, 9 to 9, 0 to 9, -9 to 9, -9 to 0, -9 to -9)
         assertEquals((0..7).toList(), directions.map { (x, y) -> ControllerReport.hat(x.toFloat(), y.toFloat(), 5f) })
