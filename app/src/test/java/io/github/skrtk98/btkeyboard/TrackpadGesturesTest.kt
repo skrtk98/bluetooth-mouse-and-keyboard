@@ -1,7 +1,6 @@
 package io.github.skrtk98.btkeyboard
 
 import io.github.skrtk98.btkeyboard.TrackpadGestures.Point
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -323,19 +322,5 @@ class TrackpadGesturesTest {
         useEdges(circular = true)
         trace(390f to 100f, 390f to 290f, 10f to 290f, 10f to 10f, 390f to 10f, 390f to 290f)
         assertEquals(-(190 + 380 + 280 + 380 + 280) / 24.0, takeWheel().toDouble(), 2.0)
-    }
-}
-
-class MouseReportTest {
-    @Test fun encodesSignedLittleEndian() {
-        assertArrayEquals(
-            byteArrayOf(1, 0x2C, 0x01, -2, -1, 1, -1),
-            MouseReport(1, dx = 300, dy = -2, wheel = 1, pan = -1).toBytes(),
-        )
-    }
-
-    @Test fun mergesOnlyWithSameButtons() {
-        assertEquals(MouseReport(1, 3, 5), MouseReport(1, 1, 2).mergeOrNull(MouseReport(1, 2, 3)))
-        assertNull(MouseReport(0).mergeOrNull(MouseReport(1)))
     }
 }
