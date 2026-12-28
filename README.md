@@ -191,6 +191,7 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 | `ControllerView.kt` | ゲームパッドとジョイスティックの描画とタッチ処理、配置の編集 |
 | `GamepadLayout.kt` | ゲームパッドの配置の保存形式と計算 |
 | `ViewUtils.kt` | 画面部品で共通の色と処理 |
+| `WrapRow.kt` | 1行に収まらないときに2段に分ける行。ショートカットの編集画面で使う |
 | `HidDevice.kt` | HIDデバイスの登録、接続、送信 |
 | `ReconnectBackoff.kt` | 再接続を試す間隔 |
 | `HidService.kt` | 接続を維持するフォアグラウンドサービス |
