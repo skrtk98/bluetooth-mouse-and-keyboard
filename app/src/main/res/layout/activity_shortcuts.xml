@@ -5,43 +5,51 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <LinearLayout
+    <!-- 1行に収まらないときは、「初期状態に戻す」と「追加」を次の行に送る -->
+    <io.github.skrtk98.btkeyboard.WrapRow
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:paddingHorizontal="8dp">
 
-        <Button
-            android:id="@+id/back"
-            style="@style/TextButton"
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:text="@string/back" />
-
-        <TextView
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="@string/edit_shortcuts"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="18sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/reset"
-            style="@style/TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:text="@string/reset" />
+            <Button
+                android:id="@+id/back"
+                style="@style/RowButton"
+                android:text="@string/back" />
 
-        <Button
-            android:id="@+id/add"
-            style="@style/TextButton"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/edit_shortcuts"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:text="@string/add" />
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/reset"
+                style="@style/RowButton"
+                android:text="@string/reset" />
+
+            <Button
+                android:id="@+id/add"
+                style="@style/RowButton"
+                android:text="@string/add" />
+        </LinearLayout>
+    </io.github.skrtk98.btkeyboard.WrapRow>
 
     <ScrollView
         android:id="@+id/scroll"

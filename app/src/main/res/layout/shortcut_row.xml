@@ -1,39 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/SettingRow">
+<!-- 名前と操作ボタンが1行に収まらないときは、操作ボタンを次の行に送る -->
+<io.github.skrtk98.btkeyboard.WrapRow xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp">
 
-    <ImageView
-        android:id="@+id/icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="16dp"
-        android:importantForAccessibility="no" />
-
-    <TextView
-        android:id="@+id/name"
-        style="@style/SettingLabel" />
-
-    <Button
-        android:id="@+id/move_up"
-        style="@style/TextButton"
+    <!-- 記号のない行でも名前の位置をそろえるため、TextView の drawableStart にはしない -->
+    <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:minWidth="48dp"
-        android:text="@string/move_up" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        tools:ignore="UseCompoundDrawables">
 
-    <Button
-        android:id="@+id/move_down"
-        style="@style/TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:minWidth="48dp"
-        android:text="@string/move_down" />
+        <ImageView
+            android:id="@+id/icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="16dp"
+            android:importantForAccessibility="no" />
 
-    <Button
-        android:id="@+id/remove"
-        style="@style/TextButton"
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:minWidth="48dp"
-        android:text="@string/remove" />
-</LinearLayout>
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/move_up"
+            style="@style/RowButton"
+            android:text="@string/move_up" />
+
+        <Button
+            android:id="@+id/move_down"
+            style="@style/RowButton"
+            android:text="@string/move_down" />
+
+        <Button
+            android:id="@+id/remove"
+            style="@style/RowButton"
+            android:text="@string/remove" />
+    </LinearLayout>
+</io.github.skrtk98.btkeyboard.WrapRow>
