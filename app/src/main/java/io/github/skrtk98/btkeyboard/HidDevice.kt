@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
+import android.bluetooth.BluetoothHidDeviceAppQosSettings
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothProfile
 import android.content.Context
@@ -250,8 +251,18 @@ class HidDevice(
             BluetoothHidDevice.SUBCLASS1_COMBO,
             HidDescriptor.BYTES,
         )
+        // 入力の遅れを抑えるため、短い遅延を要求する。反映のされ方は端末の Bluetooth の実装による。
+        // キーを離すレポートが遅れると、PC側では長押しになり、同じ文字が連続して入力される。
+        val outQos = BluetoothHidDeviceAppQosSettings(
+            BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT,
+            QOS_PACKET_SIZE * 1_000_000 / QOS_LATENCY_US, // トークンレート（バイト/秒）
+            QOS_PACKET_SIZE, // トークンバケットの大きさ（バイト）
+            0, // 最大帯域は指定しない
+            QOS_LATENCY_US,
+            BluetoothHidDeviceAppQosSettings.MAX, // 遅延のゆらぎは指定しない
+        )
         val session = Session().also { session = it }
-        if (!hid.registerApp(sdp, null, null, context.mainExecutor, session)) {
+        if (!hid.registerApp(sdp, null, outQos, context.mainExecutor, session)) {
             state = State.RegisterFailed
         }
     }
@@ -458,6 +469,12 @@ class HidDevice(
         const val ATTEMPT_TIMEOUT_MS = 8_000L
         const val CANCEL_WAIT_MS = 1_000L
         const val LEAVE_TIMEOUT_MS = 2_000L
+
+        /** 最も長い入力レポート（ゲームコントローラーの11バイト）に、HIDP のヘッダーとレポートIDを加えた長さ。 */
+        const val QOS_PACKET_SIZE = 13
+
+        /** Bluetooth のスロット18個分。 */
+        const val QOS_LATENCY_US = 11_250
     }
 }
 
